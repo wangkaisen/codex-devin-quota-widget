@@ -147,7 +147,13 @@ async function verifyFailureBoundaries() {
     }
     fetchMode = "ok";
     status.dailyQuotaRemainingPercent = null;
-    await assert.rejects(getDevinQuota(), /invalid remaining/);
+    const depleted = await getDevinQuota();
+    assert.equal(depleted.primary.remainingPercent, 0, "A missing percentage means the window is depleted");
+    delete status.weeklyQuotaRemainingPercent;
+    const depletedWeekly = await getDevinQuota();
+    assert.equal(depletedWeekly.secondary.remainingPercent, 0);
+    assert.ok(depletedWeekly.secondary.resetsAt, "Depleted window still reports its reset time");
+    status.weeklyQuotaRemainingPercent = 24;
     status.dailyQuotaRemainingPercent = 101;
     await assert.rejects(getDevinQuota(), /invalid remaining/);
     status.dailyQuotaRemainingPercent = 20;

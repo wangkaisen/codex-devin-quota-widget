@@ -184,6 +184,16 @@ function createWindow() {
     if (mainWindow === window) mainWindow = null;
   });
 
+  window.webContents.on("render-process-gone", () => {
+    app.relaunch();
+    app.exit(0);
+  });
+
+  window.webContents.on("unresponsive", () => {
+    app.relaunch();
+    app.exit(0);
+  });
+
   window.loadFile(path.join(__dirname, "../renderer/index.html"));
   return window;
 }

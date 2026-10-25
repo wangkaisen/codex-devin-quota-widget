@@ -79,6 +79,9 @@ async function resolveVersion(signal) {
 }
 
 function normalizeWindow(remainingPercent, resetAtUnix, windowDurationMins) {
+  if (remainingPercent === null || remainingPercent === undefined || remainingPercent === "") {
+    remainingPercent = 0;
+  }
   if (typeof remainingPercent !== "number" || !Number.isFinite(remainingPercent) || remainingPercent < 0 || remainingPercent > 100) {
     throw new Error("Devin returned an invalid remaining quota percentage.");
   }
