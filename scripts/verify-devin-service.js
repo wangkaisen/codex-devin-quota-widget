@@ -204,7 +204,7 @@ async function verifyTimeouts() {
     versionTimer.mock.restore();
     hangVersion = false;
     mock.method(AbortSignal, "timeout", (delay) => {
-      assert.equal(delay, 12000);
+      assert.equal(delay, 25000);
       const controller = new AbortController();
       realSetTimeout(() => controller.abort(), 0);
       return controller.signal;

@@ -32,8 +32,10 @@
     "test:pace": "node scripts/verify-pace-advice.js",
     "test:quota-store": "node scripts/verify-quota-store.js",
     "test:devin-service": "node scripts/verify-devin-service.js",
+    "test:antigravity-service": "node scripts/verify-antigravity-service.js",
+    "test:gemini-service": "node scripts/verify-gemini-service.js",
     "test:provider-integration": "node scripts/verify-provider-integration.js",
-    "test": "npm run test:pace && npm run test:quota-store && npm run test:devin-service && npm run test:provider-integration",
+    "test": "npm run test:pace && npm run test:quota-store && npm run test:devin-service && npm run test:antigravity-service && npm run test:gemini-service && npm run test:provider-integration",
     "build": "set CSC_IDENTITY_AUTO_DISCOVERY=false&& electron-builder --win portable",
     "build:dir": "set CSC_IDENTITY_AUTO_DISCOVERY=false&& electron-builder --dir"
   },
@@ -49,7 +51,9 @@
       "assets/app-icon.ico",
       "assets/app-icon-tray-16.png",
       "assets/app-icon-256.png",
-      "package.json"
+      "assets/providers/*",
+      "package.json",
+      "!**/*.bak"
     ],
     "win": {
       "icon": "assets/app-icon.ico",

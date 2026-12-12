@@ -1,14 +1,14 @@
 const COMPACT_LAYOUT = Object.freeze({
-  width: 500,
+  width: 540,
   hud: Object.freeze({
-    collapsedHeight: 86,
-    expandedHeight: 168
+    collapsedHeight: 186,
+    expandedHeight: 210
   }),
   topStrip: Object.freeze({
-    collapsedHeight: 28,
-    expandedHeight: 124
+    collapsedHeight: 60,
+    expandedHeight: 200
   }),
-  taskbar: Object.freeze({ width: 320, height: 48, trayGap: 300 }),
+  taskbar: Object.freeze({ width: 470, height: 48, trayGap: 300 }),
   scale: Object.freeze({
     min: 0.46,
     max: 1.25

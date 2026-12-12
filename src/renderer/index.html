@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Codex · Devin Weekly Quotas</title>
+    <title>AI Quotas · Codex · Devin · Antigravity</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
-  <body data-state="loading" data-view="compact" data-compact-display="hud" data-compact-expanded="false">
+  <body data-compact-theme="rings" data-state="loading" data-view="compact" data-compact-display="hud" data-compact-expanded="false">
     <main class="widget">
       <div class="ambient ambient-a"></div>
       <div class="ambient ambient-b"></div>
@@ -15,7 +15,7 @@
         <div class="brand">
           <span id="trafficLight" class="traffic-light loading" aria-hidden="true"></span>
           <div>
-            <span id="brandName" class="brand-name">Codex · Devin</span>
+            <span id="brandName" class="brand-name">AI 额度</span>
             <span id="stateText" class="brand-state">读取中</span>
           </div>
         </div>
@@ -50,7 +50,7 @@
       </header>
 
       <section class="content">
-        <div id="liquidMeter" class="liquid-meter" aria-label="双周额度较低剩余值">
+        <div id="liquidMeter" class="liquid-meter" aria-label="四家周额度较低剩余值">
           <div class="glass-rim"></div>
           <div id="liquidFill" class="liquid-fill">
             <div class="wave wave-one"></div>
@@ -71,6 +71,14 @@
           <div class="quota-card">
             <span id="secondaryLabel">Devin 7天</span>
             <strong id="secondaryText">--</strong>
+          </div>
+          <div class="quota-card">
+            <span id="geminiLabel">Gemini 7天</span>
+            <strong id="geminiText">--</strong>
+          </div>
+          <div class="quota-card antigravity-card">
+            <span>Antigravity</span>
+            <div id="antigravityGroups" class="antigravity-groups" aria-label="Antigravity 模型额度"></div>
           </div>
           <div class="quota-card slim">
             <span id="planLabel">计划</span>
@@ -98,17 +106,26 @@
 
       <footer class="status">
         <span id="statusDot" class="status-dot loading"></span>
-        <span id="statusText">正在读取双周额度...</span>
+        <span id="statusText">正在读取四家额度...</span>
       </footer>
 
-      <section id="compactShell" class="compact-shell" aria-label="Codex 和 Devin 周额度 HUD">
-        <div id="compactHud" class="compact-hud" aria-label="Codex 7天和 Devin 7天额度 HUD">
+      <section id="compactShell" class="compact-shell" aria-label="四家周额度 HUD">
+        <div id="compactHud" class="compact-hud" aria-label="Codex / Devin / Gemini / Antigravity 周额度 HUD">
           <div class="compact-hud-glow compact-hud-glow-weekly" aria-hidden="true"></div>
           <div class="compact-hud-glow compact-hud-glow-short" aria-hidden="true"></div>
           <div class="compact-hud-shine" aria-hidden="true"></div>
           <div id="compactPaceSignal" class="compact-pace-signal unknown" title="状态未知" aria-label="状态未知"></div>
 
           <div class="compact-metric compact-metric-weekly">
+            <div class="ring-gauge" id="ringGaugeWeekly" aria-hidden="true">
+              <svg viewBox="0 0 36 36" class="ring-svg">
+                <circle class="ring-track" cx="18" cy="18" r="15.5" />
+                <circle class="ring-progress" id="ringProgressWeekly" cx="18" cy="18" r="15.5" />
+              </svg>
+              <div class="ring-center">
+                <img class="ring-app-icon" src="../../assets/providers/codex.png" width="26" height="26" alt="" />
+              </div>
+            </div>
             <div class="compact-metric-copy">
               <span id="compactWeeklyLabel" class="compact-metric-label">C7d</span>
               <strong id="compactWeeklyText">--</strong>
@@ -126,6 +143,15 @@
           <div class="compact-divider" aria-hidden="true"></div>
 
           <div class="compact-metric compact-metric-short">
+            <div class="ring-gauge" id="ringGaugeShort" aria-hidden="true">
+              <svg viewBox="0 0 36 36" class="ring-svg">
+                <circle class="ring-track" cx="18" cy="18" r="15.5" />
+                <circle class="ring-progress" id="ringProgressShort" cx="18" cy="18" r="15.5" />
+              </svg>
+              <div class="ring-center">
+                <img class="ring-app-icon" src="../../assets/providers/devin.png" width="26" height="26" alt="" />
+              </div>
+            </div>
             <div class="compact-metric-copy">
               <span id="compactShortLabel" class="compact-metric-label">D7d</span>
               <strong id="compactShortText">--</strong>
@@ -139,10 +165,65 @@
               <span id="compactShortVelocityText" class="compact-velocity-text">--</span>
             </div>
           </div>
+          <div class="compact-divider" aria-hidden="true"></div>
+          <div id="compactGemini" class="compact-metric compact-metric-gemini">
+            <div class="ring-gauge" id="ringGaugeGemini" aria-hidden="true">
+              <svg viewBox="0 0 36 36" class="ring-svg">
+                <circle class="ring-track" cx="18" cy="18" r="15.5" />
+                <circle class="ring-progress" id="ringProgressGemini" cx="18" cy="18" r="15.5" />
+              </svg>
+              <div class="ring-center">
+                <img class="ring-app-icon" src="../../assets/providers/gemini.png" width="26" height="26" alt="" />
+              </div>
+            </div>
+            <div class="compact-metric-copy">
+              <span id="compactGeminiLabel" class="compact-metric-label">G7d</span>
+              <strong id="compactGeminiText">--</strong>
+              <span id="compactGeminiDelta" class="compact-delta neutral">--</span>
+            </div>
+            <div class="compact-track" aria-hidden="true">
+              <div id="compactGeminiFill" class="compact-track-fill"></div>
+            </div>
+          </div>
+          <div class="compact-divider" aria-hidden="true"></div>
+          <div id="compactAntigravityGemini" class="compact-metric compact-metric-ring-only compact-metric-antigravity">
+            <div class="ring-gauge" aria-hidden="true">
+              <svg viewBox="0 0 36 36" class="ring-svg">
+                <circle class="ring-track" cx="18" cy="18" r="15.5" />
+                <circle class="ring-progress" id="ringProgressAntigravity" cx="18" cy="18" r="15.5" />
+              </svg>
+              <div class="ring-center">
+                <img class="ring-app-icon" src="../../assets/providers/antigravity.png" width="26" height="26" alt="" />
+              </div>
+            </div>
+            <div class="compact-metric-copy">
+              <strong id="compactAntigravityGeminiText">--</strong>
+              <span id="compactAntigravityGeminiDelta" class="compact-delta neutral">--</span>
+            </div>
+          </div>
+          <div id="compactAntigravityClaude" class="compact-metric compact-metric-ring-only compact-metric-claude">
+            <div class="ring-gauge" aria-hidden="true">
+              <svg viewBox="0 0 36 36" class="ring-svg">
+                <circle class="ring-track" cx="18" cy="18" r="15.5" />
+                <circle class="ring-progress" id="ringProgressClaude" cx="18" cy="18" r="15.5" />
+              </svg>
+              <div class="ring-center">
+                <img class="ring-app-icon" src="../../assets/providers/claude.svg" width="26" height="26" alt="" />
+              </div>
+            </div>
+            <div class="compact-metric-copy">
+              <strong id="compactAntigravityClaudeText">--</strong>
+              <span id="compactAntigravityClaudeDelta" class="compact-delta neutral">--</span>
+            </div>
+          </div>
+          <div class="compact-antigravity">
+            <span class="antigravity-heading">Antigravity</span>
+            <div id="compactAntigravityGroups" class="antigravity-groups" aria-label="Antigravity 模型额度"></div>
+          </div>
         </div>
 
         <div id="compactControls" class="compact-controls">
-          <button id="compactThemeBtn" class="compact-control-button compact-theme-button" title="切换 HUD 主题" aria-label="切换 HUD 主题">岛</button>
+          <button id="compactThemeBtn" class="compact-control-button compact-theme-button" title="切换 HUD 主题" aria-label="切换 HUD 主题">环</button>
           <button id="compactExpandBtn" class="compact-control-button" title="展开窗口" aria-label="展开窗口">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M9 9 4 4M15 9l5-5M9 15l-5 5M15 15l5 5" />

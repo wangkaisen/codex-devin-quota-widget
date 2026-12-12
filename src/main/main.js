@@ -1,7 +1,9 @@
-const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, screen } = require("electron");
+const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, screen, dialog } = require("electron");
+const { spawn } = require("node:child_process");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { QuotaStore } = require("./quota-store");
+const { resolveChromePath, geminiProfileDir } = require("./gemini-service");
 const { COMPACT_LAYOUT, taskbarBounds } = require("../shared/compact-layout");
 
 const APP_ICON_PATH = path.join(__dirname, "../../assets/app-icon.png");
@@ -23,7 +25,7 @@ let ipcHandlersRegistered = false;
 let isQuitting = false;
 let isAlwaysOnTop = true;
 let isCompactMode = true;
-let compactScale = 0.46;
+let compactScale = 1;
 let isCompactExpanded = false;
 let isCompactTopStrip = false;
 let isCompactMousePassthrough = false;
@@ -33,7 +35,7 @@ let signalSettings = { ...DEFAULT_SIGNAL_SETTINGS };
 let settingsWrite = Promise.resolve();
 
 const WINDOW_SIZES = {
-  full: { width: 390, height: 336 }
+  full: { width: 440, height: 460 }
 };
 
 const COMPACT_HUD_COLLAPSED_BASE_SIZE = { width: COMPACT_LAYOUT.width, height: COMPACT_LAYOUT.hud.collapsedHeight };
@@ -297,13 +299,29 @@ function createTray() {
   tray.on("click", toggleWindow);
 }
 
+const STALE_MAX_AGE_MS = 30 * 60 * 1000;
+
+function availableQuota(provider) {
+  return provider?.status === "ready" || (provider?.status === "error" && provider.error?.code !== "GEMINI_LOGIN_REQUIRED" && Date.parse(provider.quota?.secondary?.resetsAt) > Date.now()
+    && Date.now() - Date.parse(provider.lastUpdatedAt) <= STALE_MAX_AGE_MS)
+    ? provider.quota : null;
+}
+
 function updateTrayTooltip(state) {
   if (!tray) return;
   const labels = Object.entries({ codex: "Codex", devin: "Devin" }).map(([name, label]) => {
     const provider = state.providers[name];
-    const remaining = provider.status === "ready" ? provider.quota?.secondary?.remainingPercent : null;
+    const remaining = availableQuota(provider)?.secondary?.remainingPercent;
     return `${label} 7d ${Number.isFinite(remaining) ? `${Math.round(remaining)}%` : "--"}`;
   });
+  const antigravity = availableQuota(state.providers.antigravity);
+  const gemini = state.providers.gemini;
+  const geminiRemaining = availableQuota(gemini)?.secondary?.remainingPercent;
+  labels.push(Number.isFinite(geminiRemaining) ? `Gemini 7d ${Math.round(geminiRemaining)}%`
+    : gemini?.error?.code === "GEMINI_LOGIN_REQUIRED" ? "Gemini 需登录" : "Gemini --");
+  const weekly = antigravity?.secondary?.windowDurationMins === 10080 ? antigravity.secondary : null;
+  const groups = weekly ? (antigravity.quotaGroups || []).filter(group => group.windowDurationMins === 10080) : [];
+  labels.push(weekly ? `Antigravity 7d ${groups.length ? groups.map(group => `${group.label} ${Math.round(group.remainingPercent)}%`).join(" / ") : `${Math.round(weekly.remainingPercent)}%`}` : "Antigravity 周额度暂未提供");
   tray.setToolTip(labels.join(" · "));
 }
 
@@ -349,6 +367,19 @@ function openSignalSettingsWindow() {
   return settingsWindow;
 }
 
+function openGeminiLogin() {
+  try {
+    const chrome = spawn(resolveChromePath(), [
+      `--user-data-dir=${geminiProfileDir()}`, "--no-first-run", "--no-default-browser-check", "https://gemini.google.com/usage"
+    ], { detached: true, stdio: "ignore", windowsHide: false });
+    chrome.once("exit", () => quotaStore.refreshNow("gemini-login").catch(() => {}));
+    chrome.once("error", () => dialog.showErrorBox("Gemini", "Gemini 登录窗口无法打开，请检查 Google Chrome 安装。"));
+    chrome.unref();
+  } catch {
+    dialog.showErrorBox("Gemini", "Gemini 登录窗口无法打开，请检查 Google Chrome 安装。");
+  }
+}
+
 function rebuildTrayMenu() {
   tray.setContextMenu(
     Menu.buildFromTemplate([
@@ -370,6 +401,7 @@ function rebuildTrayMenu() {
         enabled: !taskbarDock.enabled,
         click: () => setAlwaysOnTop(!isAlwaysOnTop)
       },
+      { label: "登录 Gemini…", click: openGeminiLogin },
       { type: "separator" },
       { label: "退出", click: quitApp }
     ])
@@ -418,9 +450,12 @@ async function loadWidgetSettings() {
 
 function normalizeTaskbarDock(value) {
   const restore = value?.restore;
+  const width = COMPACT_LAYOUT.taskbar.width;
+  const previousWidth = Number.isFinite(value?.width) ? value.width : 320;
   return {
     enabled: value?.enabled === true,
-    x: Number.isFinite(value?.x) ? Math.round(value.x) : null,
+    x: Number.isFinite(value?.x) ? Math.round(value.x + (value.enabled ? previousWidth - width : 0)) : null,
+    width,
     displayId: Number.isFinite(value?.displayId) ? value.displayId : null,
     restore: restore && Number.isFinite(restore.x) && Number.isFinite(restore.y)
       ? {

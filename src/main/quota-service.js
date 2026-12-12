@@ -4,7 +4,7 @@ const path = require("node:path");
 const { version: APP_VERSION } = require("../../package.json");
 const { buildPaceAdvice } = require("./pace-advice");
 
-const DEFAULT_TIMEOUT_MS = 12000;
+const DEFAULT_TIMEOUT_MS = 25000;
 
 function resolveCodexPath() {
   const codexBinRoot = process.env.LOCALAPPDATA

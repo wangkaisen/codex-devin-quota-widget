@@ -3,13 +3,15 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { getQuota } = require("./quota-service");
 const { getDevinQuota } = require("./devin-service");
+const { getAntigravityQuota } = require("./antigravity-service");
+const { getGeminiQuota } = require("./gemini-service");
 const { buildPaceAdvice } = require("./pace-advice");
 
 const CACHE_FILE_NAME = "quota-cache.json";
 const HISTORY_FILE_NAME = "quota-history.json";
 const CACHE_VERSION = 2;
 const HISTORY_VERSION = 2;
-const PROVIDERS = ["codex", "devin"];
+const PROVIDERS = ["codex", "devin", "gemini", "antigravity"];
 const HISTORY_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 const HISTORY_MAX_SAMPLES = 4096;
 const VISIBLE_REFRESH_INTERVAL_MS = 3 * 60 * 1000;
@@ -22,6 +24,8 @@ class QuotaStore extends EventEmitter {
     userDataPath,
     readQuota = getQuota,
     readDevinQuota = (_reason, options) => getDevinQuota(options),
+    readAntigravityQuota = (_reason, options) => getAntigravityQuota(options),
+    readGeminiQuota = (_reason, options) => getGeminiQuota(options),
     visibleRefreshIntervalMs = VISIBLE_REFRESH_INTERVAL_MS,
     hiddenRefreshIntervalMs = HIDDEN_REFRESH_INTERVAL_MS,
     errorRetryBaseMs = ERROR_RETRY_BASE_MS,
@@ -33,7 +37,7 @@ class QuotaStore extends EventEmitter {
 
     this.cachePath = path.join(userDataPath, CACHE_FILE_NAME);
     this.historyPath = path.join(userDataPath, HISTORY_FILE_NAME);
-    this.readers = { codex: readQuota, devin: readDevinQuota };
+    this.readers = { codex: readQuota, devin: readDevinQuota, gemini: readGeminiQuota, antigravity: readAntigravityQuota };
     this.visibleRefreshIntervalMs = visibleRefreshIntervalMs;
     this.hiddenRefreshIntervalMs = hiddenRefreshIntervalMs;
     this.errorRetryBaseMs = errorRetryBaseMs;
@@ -41,7 +45,7 @@ class QuotaStore extends EventEmitter {
     this.autoSchedule = autoSchedule;
     this.windowVisible = true;
     this.failureCount = 0;
-    this.history = { codex: [], devin: [] };
+    this.history = Object.fromEntries(PROVIDERS.map((name) => [name, []]));
     this.inFlight = null;
     this.requestController = null;
     this.generation = 0;
@@ -193,7 +197,7 @@ class QuotaStore extends EventEmitter {
       for (const name of PROVIDERS) this.history[name] = normalizeHistory(entries?.[name]);
     } catch (error) {
       if (generation !== this.generation) return this.history;
-      if (error?.code !== "ENOENT") this.history = { codex: [], devin: [] };
+      if (error?.code !== "ENOENT") this.history = Object.fromEntries(PROVIDERS.map((name) => [name, []]));
     }
     for (const name of PROVIDERS) this.history[name] = pruneHistory(this.history[name], Date.now());
     return this.history;
@@ -311,7 +315,8 @@ function pruneHistory(history, nowMs) {
 function serializeError(error) {
   return {
     name: error?.name || "Error",
-    message: error?.message || String(error)
+    message: error?.message || String(error),
+    ...(error?.code !== undefined ? { code: error.code } : {})
   };
 }
 

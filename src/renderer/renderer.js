@@ -6,7 +6,7 @@ const state = {
   compactDisplayMode: "hud",
   compactExpanded: false,
   compactScale: 0.46,
-  compactTheme: "glass",
+  compactTheme: "rings",
   signalSettings: {
     recentFastBreathMs: 4000,
     criticalBlinkMs: 3000
@@ -26,7 +26,7 @@ const COMPACT_SCALE_LIMITS = { min: 0.46, max: 1.25 };
 const COMPACT_DEFAULT_SCALE = 0.46;
 const COMPACT_DEFAULT_SCALE_SNAP_DISTANCE = 0.035;
 const COMPACT_THEME_STORAGE_KEY = "codexQuotaCompactTheme";
-const COMPACT_THEMES = new Set(["glass", "island"]);
+const COMPACT_THEMES = new Set(["glass", "island", "rings"]);
 const COMPACT_DISPLAY_MODES = new Set(["hud", "topStrip", "taskbar"]);
 
 function requiredElement(id) {
@@ -55,6 +55,17 @@ const els = {
   compactShell: requiredElement("compactShell"),
   compactHud: requiredElement("compactHud"),
   compactControls: requiredElement("compactControls"),
+  ringProgressWeekly: document.getElementById("ringProgressWeekly"),
+  ringProgressShort: document.getElementById("ringProgressShort"),
+  ringProgressGemini: document.getElementById("ringProgressGemini"),
+  ringProgressAntigravity: requiredElement("ringProgressAntigravity"),
+  ringProgressClaude: requiredElement("ringProgressClaude"),
+  compactAntigravityGemini: requiredElement("compactAntigravityGemini"),
+  compactAntigravityGeminiText: requiredElement("compactAntigravityGeminiText"),
+  compactAntigravityGeminiDelta: requiredElement("compactAntigravityGeminiDelta"),
+  compactAntigravityClaude: requiredElement("compactAntigravityClaude"),
+  compactAntigravityClaudeText: requiredElement("compactAntigravityClaudeText"),
+  compactAntigravityClaudeDelta: requiredElement("compactAntigravityClaudeDelta"),
   compactWeeklyFill: requiredElement("compactWeeklyFill"),
   compactShortFill: requiredElement("compactShortFill"),
   compactWeeklyIdeal: requiredElement("compactWeeklyIdeal"),
@@ -88,6 +99,15 @@ const els = {
   primaryText: requiredElement("primaryText"),
   secondaryLabel: requiredElement("secondaryLabel"),
   secondaryText: requiredElement("secondaryText"),
+  geminiLabel: requiredElement("geminiLabel"),
+  geminiText: requiredElement("geminiText"),
+  compactGemini: requiredElement("compactGemini"),
+  compactGeminiLabel: requiredElement("compactGeminiLabel"),
+  compactGeminiText: requiredElement("compactGeminiText"),
+  compactGeminiDelta: requiredElement("compactGeminiDelta"),
+  compactGeminiFill: requiredElement("compactGeminiFill"),
+  antigravityGroups: requiredElement("antigravityGroups"),
+  compactAntigravityGroups: requiredElement("compactAntigravityGroups"),
   planLabel: requiredElement("planLabel"),
   planText: requiredElement("planText"),
   paceTitle: requiredElement("paceTitle"),
@@ -108,13 +128,15 @@ const els = {
 
 const copy = {
   zh: {
-    brand: "Codex · Devin",
+    brand: "AI 额度",
     loading: "读取中",
     ready: "已更新",
     error: "读取失败",
     remaining: "剩余",
     primary: "Codex 7天",
     secondary: "Devin 7天",
+    gemini: "Gemini 7天",
+    signIn: "需登录",
     plan: "计划",
     unknown: "未知",
     refresh: "刷新",
@@ -127,12 +149,15 @@ const copy = {
     expand: "展开窗口",
     resize: "缩放",
     theme: "切换 HUD 主题",
-    statusLoading: "正在读取双周额度...",
+    statusLoading: "正在读取四家额度...",
     statusError: "无法读取额度",
     authRequired: "需要登录后才能读取额度",
     unavailable: "不可用",
     partial: "部分可用",
     cached: "缓存",
+    staleUpdate: "上次更新 {time} · 本次读取失败",
+    weeklyUnavailable: "周额度暂未提供",
+    openAntigravity: "请打开 Antigravity 后刷新",
     paceTitle: "Codex 节奏建议",
     weeklyPace: "7天节奏",
     actualRemaining: "实际剩余",
@@ -165,16 +190,19 @@ const copy = {
       missingLongWindow: "没有可用于主判断的 7天窗口数据"
     },
     reset: "重置时间",
-    noReset: "未提供重置时间"
+    noReset: "未提供重置时间",
+    weeklyQuota: "周额度"
   },
   en: {
-    brand: "Codex · Devin",
+    brand: "AI Quotas",
     loading: "Loading",
     ready: "Updated",
     error: "Failed",
     remaining: "left",
     primary: "Codex 7d",
     secondary: "Devin 7d",
+    gemini: "Gemini 7d",
+    signIn: "Sign in",
     plan: "Plan",
     unknown: "Unknown",
     refresh: "Refresh",
@@ -187,12 +215,15 @@ const copy = {
     expand: "Expand",
     resize: "Resize",
     theme: "Switch HUD theme",
-    statusLoading: "Reading both weekly quotas...",
+    statusLoading: "Reading all four providers...",
     statusError: "Unable to read quota",
     authRequired: "Sign in before quota can be read",
     unavailable: "unavailable",
     partial: "Partly available",
     cached: "cached",
+    staleUpdate: "Updated {time} · latest refresh failed",
+    weeklyUnavailable: "Weekly quota unavailable",
+    openAntigravity: "Open Antigravity, then refresh",
     paceTitle: "Codex pace advice",
     weeklyPace: "7-day pace",
     actualRemaining: "Actual",
@@ -225,7 +256,8 @@ const copy = {
       missingLongWindow: "No 7-day window data is available for the main decision"
     },
     reset: "reset time",
-    noReset: "reset time unavailable"
+    noReset: "reset time unavailable",
+    weeklyQuota: "weekly quota"
   }
 };
 
@@ -327,10 +359,11 @@ function renderStaticCopy() {
   updateCompactMetricLabels();
   setAttr(els.liquidMeter, "aria-label", `${t("brand")} · ${t("remaining")}`);
   setAttr(els.compactShell, "aria-label", `${t("brand")} HUD`);
-  setAttr(els.compactHud, "aria-label", `${t("secondary")} / ${t("primary")} HUD`);
+  setAttr(els.compactHud, "aria-label", `Codex / Devin / Gemini / Antigravity HUD`);
   setText(els.remainingLabel, t("remaining"));
   setText(els.primaryLabel, t("primary"));
   setText(els.secondaryLabel, t("secondary"));
+  setText(els.geminiLabel, t("gemini"));
   setText(els.planLabel, t("plan"));
   setText(els.paceTitle, t("paceTitle"));
   setText(els.weeklyPaceLabel, t("weeklyPace"));
@@ -358,14 +391,37 @@ function renderStaticCopy() {
 }
 
 function availableQuota(provider) {
-  return provider?.status === "ready" ? provider.quota : null;
+  return provider?.status === "ready" || isStaleProvider(provider) ? provider.quota : null;
+}
+
+const STALE_MAX_AGE_MS = 30 * 60 * 1000;
+
+function isStaleProvider(provider) {
+  return provider?.status === "error" && provider.error?.code !== "GEMINI_LOGIN_REQUIRED"
+    && Date.parse(provider.quota?.secondary?.resetsAt) > Date.now()
+    && Date.now() - Date.parse(provider.lastUpdatedAt) <= STALE_MAX_AGE_MS;
+}
+
+function renderStaleProvider(element, provider, title = "") {
+  if (isStaleProvider(provider)) {
+    element.dataset.stale = "true";
+    const updated = new Date(provider.lastUpdatedAt);
+    title = t("staleUpdate").replace("{time}", `${pad2(updated.getHours())}:${pad2(updated.getMinutes())}`);
+  } else {
+    element.removeAttribute("data-stale");
+  }
+  if (title) setAttr(element, "title", title);
+  else element.removeAttribute("title");
 }
 
 function renderQuota(providers = {}) {
   renderStaticCopy();
   const codex = availableQuota(providers.codex);
   const devin = availableQuota(providers.devin);
-  const values = [codex, devin].map((quota) => finiteNumberOrNull(quota?.secondary?.remainingPercent)).filter((value) => value !== null);
+  const gemini = availableQuota(providers.gemini);
+  const antigravity = availableQuota(providers.antigravity);
+  const antigravityWeekly = antigravity?.secondary?.windowDurationMins === 10080 ? antigravity : null;
+  const values = [codex, devin, gemini, antigravityWeekly].map((quota) => finiteNumberOrNull(quota?.secondary?.remainingPercent)).filter((value) => value !== null);
   const remaining = values.length ? Math.min(...values) : null;
   const quotaState = statusClassFromRemaining(remaining);
   els.body.dataset.state = quotaState;
@@ -374,15 +430,97 @@ function renderQuota(providers = {}) {
   setText(els.remaining, percentText(remaining));
   els.liquidFill.style.height = `${remaining ?? 0}%`;
   renderCompactHud(codex, devin);
+  if (usesRingsLayout()) {
+    renderRingMetric(els.compactWeeklyText, els.compactWeeklyDelta, els.ringProgressWeekly, "Codex", codex?.secondary, providers.codex);
+    renderRingMetric(els.compactShortText, els.compactShortDelta, els.ringProgressShort, "Devin", devin?.secondary, providers.devin);
+  } else {
+    renderStaleProvider(els.compactWeeklyText.closest(".compact-metric"), providers.codex);
+    renderStaleProvider(els.compactShortText.closest(".compact-metric"), providers.devin);
+    els.compactWeeklyText.closest(".compact-metric").removeAttribute("aria-label");
+    els.compactShortText.closest(".compact-metric").removeAttribute("aria-label");
+  }
+  renderGemini(providers.gemini);
+  renderStaleProvider(els.compactAntigravityGroups.closest(".compact-antigravity"), providers.antigravity);
+  renderAntigravity(providers.antigravity);
   setText(els.primaryText, formatWindow(codex?.secondary));
   setText(els.secondaryText, formatWindow(devin?.secondary));
   setAttr(els.primaryText, "title", codex?.secondary?.resetsAt ? formatReset(codex.secondary.resetsAt) : t("noReset"));
   setAttr(els.secondaryText, "title", devin?.secondary?.resetsAt ? formatReset(devin.secondary.resetsAt) : t("noReset"));
-  const plans = `Codex ${codex?.planType || "--"} · Devin ${devin?.planType || "--"}`;
+  const plans = `Codex ${codex?.planType || "--"} · Devin ${devin?.planType || "--"} · Gemini ${gemini?.planType || "--"} · Antigravity${antigravity?.planType && antigravity.planType !== "unknown" ? ` ${antigravity.planType}` : ""}`;
   setText(els.planText, plans);
   setAttr(els.planText, "title", plans);
   renderPaceAdvice(codex?.paceAdvice);
   renderCompactAdvice(providers);
+}
+
+function renderGemini(provider) {
+  const weekly = availableQuota(provider)?.secondary;
+  const signIn = provider?.error?.code === "GEMINI_LOGIN_REQUIRED";
+  const countdown = signIn ? t("signIn") : resetCountdownText(weekly?.resetsAt);
+  const title = provider?.error?.message || (weekly?.resetsAt ? formatReset(weekly.resetsAt) : t("noReset"));
+  setText(els.compactGeminiText, percentText(weekly?.remainingPercent));
+  setText(els.compactGeminiDelta, countdown);
+  els.compactGeminiFill.style.width = `${clampPercentValue(weekly?.remainingPercent) ?? 0}%`;
+  setText(els.geminiText, weekly ? formatWindow(weekly) : signIn ? `-- · ${t("signIn")}` : "--");
+  setAttr(els.geminiText, "title", title);
+  renderStaleProvider(els.compactGemini, provider, title);
+  setAttr(els.compactGemini, "aria-label", `Gemini ${percentText(weekly?.remainingPercent)} · ${countdown}`);
+  if (usesRingsLayout()) {
+    renderRingMetric(els.compactGeminiText, els.compactGeminiDelta, els.ringProgressGemini, "Gemini", weekly, provider, signIn ? t("signIn") : undefined);
+  }
+}
+
+function renderAntigravity(provider) {
+  const quota = availableQuota(provider);
+  const weekly = quota?.secondary?.windowDurationMins === 10080 ? quota.secondary : null;
+  const groups = weekly ? (quota.quotaGroups || []).filter(group => group.windowDurationMins === 10080) : [];
+  if (usesRingsLayout()) {
+    renderRingMetric(els.compactAntigravityGeminiText, els.compactAntigravityGeminiDelta, els.ringProgressAntigravity,
+      "Antigravity Gemini", groups.find(group => group.label === "Gemini"), provider);
+    renderRingMetric(els.compactAntigravityClaudeText, els.compactAntigravityClaudeDelta, els.ringProgressClaude,
+      "Antigravity Claude / GPT", groups.find(group => group.label === "Claude / GPT"), provider);
+  } else {
+    els.compactAntigravityGemini.removeAttribute("data-stale");
+    els.compactAntigravityClaude.removeAttribute("data-stale");
+  }
+  if (weekly && !groups.length) groups.push({ label: state.lang === "zh" ? "7天" : "7d", ...weekly });
+  for (const container of [els.antigravityGroups, els.compactAntigravityGroups]) {
+    container.replaceChildren();
+    if (!weekly) {
+      const message = document.createElement("div");
+      message.className = "antigravity-group antigravity-weekly-unavailable";
+      message.textContent = provider?.status === "error" ? t("unavailable") : t("weeklyUnavailable");
+      message.title = provider?.error?.message || t("weeklyUnavailable");
+      container.append(message);
+      continue;
+    }
+    for (const group of groups) {
+      const row = document.createElement("div");
+      row.className = "antigravity-group";
+      row.dataset.family = group.label;
+      const label = document.createElement("span");
+      label.className = "antigravity-label";
+      label.textContent = group.label;
+      const value = document.createElement("strong");
+      value.className = "antigravity-value";
+      value.textContent = percentText(group.remainingPercent);
+      const reset = document.createElement("span");
+      reset.className = "antigravity-reset";
+      reset.textContent = resetCountdownText(group.resetsAt);
+      const track = document.createElement("span");
+      track.className = "antigravity-track";
+      track.setAttribute("aria-hidden", "true");
+      const fill = document.createElement("span");
+      fill.style.width = `${clampPercentValue(group.remainingPercent) ?? 0}%`;
+      track.append(fill);
+      row.append(label, value, reset, track);
+      row.title = container === els.compactAntigravityGroups && isStaleProvider(provider)
+        ? container.parentElement.title
+        : `${group.label} ${state.lang === "zh" ? "周额度" : "weekly quota"} · ${formatReset(group.resetsAt)}`;
+      row.setAttribute("aria-label", `Antigravity ${group.label} ${state.lang === "zh" ? "周额度" : "weekly quota"} ${value.textContent} · ${group.resetsAt ? formatReset(group.resetsAt) : t("noReset")}`);
+      container.append(row);
+    }
+  }
 }
 
 function renderPaceAdvice(advice) {
@@ -415,6 +553,11 @@ function renderCompactAdvice(providers) {
     setAttr(statusElement, "title", `${label}: ${statusLabel}`);
     return { overall, description: `${label}: ${statusLabel}` };
   });
+  const gemini = availableQuota(providers.gemini);
+  if (gemini) {
+    const overall = gemini.paceAdvice?.overall || { status: "unknown", severity: "muted" };
+    summaries.push({ overall, description: `Gemini: ${t(`status.${overall.status}`)}` });
+  }
   const overall = summaries.reduce((worst, item) => priority[item.overall.status] > priority[worst.status] ? item.overall : worst, summaries[0].overall);
   const compactText = compactAdviceText(overall.status);
   setText(els.compactAdviceKicker, compactText.kicker);
@@ -588,16 +731,47 @@ function renderCompactMetric({ fill, ideal, idealText, velocity, velocityText, p
 function resetCountdownText(resetsAt) {
   if (!resetsAt) return "--";
   const ms = new Date(resetsAt).getTime() - Date.now();
-  if (!Number.isFinite(ms) || ms <= 0) return "0h";
+  if (!Number.isFinite(ms)) return "--";
+  if (ms <= 0) return "0h";
   const hours = ms / 3600000;
   if (hours >= 48) return `${Math.floor(hours / 24)}d`;
   if (hours >= 1) return `${Math.floor(hours)}h`;
   return `${Math.max(1, Math.floor(ms / 60000))}m`;
 }
 
+const RING_CIRCUMFERENCE = 2 * Math.PI * 15.5;
+
+function usesRingsLayout() {
+  return state.compact && (isTaskbarMode() || (state.compactTheme === "rings" && state.compactDisplayMode === "hud"));
+}
+
+function setRingProgress(progressEl, metricEl, remainingPercent) {
+  if (!usesRingsLayout()) return;
+  const pct = clampPercentValue(remainingPercent);
+  const value = pct === null ? 0 : pct;
+  const offset = RING_CIRCUMFERENCE * (1 - value / 100);
+  progressEl.style.strokeDasharray = String(RING_CIRCUMFERENCE);
+  progressEl.style.strokeDashoffset = String(offset);
+  metricEl.classList.toggle("is-low", pct !== null && pct < 20);
+}
+
+function renderRingMetric(percentElement, countdownElement, progressElement, name, window, provider, countdown) {
+  if (!usesRingsLayout()) return;
+  const metric = percentElement.closest(".compact-metric");
+  const remaining = finiteNumberOrNull(window?.remainingPercent);
+  const percentage = percentText(remaining);
+  setText(percentElement, percentage);
+  setText(countdownElement, countdown ?? (remaining === null ? "--" : resetCountdownText(window?.resetsAt)));
+  countdownElement.className = "compact-delta neutral";
+  setRingProgress(progressElement, metric, remaining);
+  const label = `${name} ${t("weeklyQuota")} ${percentage} · ${window?.resetsAt ? formatReset(window.resetsAt) : t("noReset")}`;
+  renderStaleProvider(metric, provider, label);
+  setAttr(metric, "aria-label", label);
+}
+
 function renderCompactHud(codex, devin) {
-  const weekly = { ...codex?.paceAdvice?.longWindow, remainingPercent: codex?.secondary?.remainingPercent };
-  const devinWeekly = { ...devin?.paceAdvice?.longWindow, remainingPercent: devin?.secondary?.remainingPercent };
+  const weekly = { ...codex?.paceAdvice?.longWindow, remainingPercent: codex?.secondary?.remainingPercent, resetsAt: codex?.secondary?.resetsAt };
+  const devinWeekly = { ...devin?.paceAdvice?.longWindow, remainingPercent: devin?.secondary?.remainingPercent, resetsAt: devin?.secondary?.resetsAt };
 
   renderCompactMetric(
     {
@@ -641,7 +815,7 @@ function renderQuotaState(snapshot) {
   state.loading = Boolean(snapshot?.refreshing);
   const providers = snapshot?.providers || {};
   renderQuota(providers);
-  const notes = Object.entries({ codex: "Codex", devin: "Devin" }).map(([name, label]) => {
+  const notes = Object.entries({ codex: "Codex", devin: "Devin", gemini: "Gemini", antigravity: "Antigravity" }).map(([name, label]) => {
     const provider = providers[name];
     if (provider?.status === "error") return `${label} ${t("unavailable")}: ${friendlyErrorMessage(provider.error)}`;
     if (provider?.fromCache) return `${label} ${t("cached")}`;
@@ -712,6 +886,7 @@ function renderCompactMode(isCompact) {
   renderCompactButton(state.compact);
   if (!state.compact) renderCompactExpanded(false);
   updateCompactMousePassthrough();
+  if (state.snapshot) renderQuotaState(state.snapshot);
 }
 
 function normalizeCompactDisplayMode(value) {
@@ -730,6 +905,7 @@ function updateCompactMetricLabels() {
   const verbose = isTaskbarMode();
   setText(els.compactWeeklyLabel, verbose ? "Codex" : "C7d");
   setText(els.compactShortLabel, verbose ? "Devin" : "D7d");
+  setText(els.compactGeminiLabel, verbose ? "Gemini" : "G7d");
 }
 
 function renderCompactDisplayMode(value) {
@@ -742,6 +918,7 @@ function renderCompactDisplayMode(value) {
   } else {
     updateCompactMousePassthrough();
   }
+  if (state.snapshot) renderQuotaState(state.snapshot);
 }
 
 function clampCompactScale(value) {
@@ -791,10 +968,15 @@ function compensatedFontSize(scale, { min, base, max }) {
 }
 
 function normalizeCompactTheme(value) {
-  return COMPACT_THEMES.has(value) ? value : "glass";
+  return COMPACT_THEMES.has(value) ? value : "rings";
 }
 
 function loadCompactTheme() {
+  if (!window.localStorage.getItem("codexQuotaRingsMigrated")) {
+    window.localStorage.setItem(COMPACT_THEME_STORAGE_KEY, "rings");
+    window.localStorage.setItem("codexQuotaRingsMigrated", "1");
+    return "rings";
+  }
   return normalizeCompactTheme(window.localStorage.getItem(COMPACT_THEME_STORAGE_KEY));
 }
 
@@ -802,14 +984,21 @@ function renderCompactTheme(value, options = {}) {
   const theme = normalizeCompactTheme(value);
   state.compactTheme = theme;
   els.body.dataset.compactTheme = theme;
-  setText(els.compactThemeBtn, theme === "glass" ? "岛" : "玻");
+  setText(els.compactThemeBtn, theme === "rings" ? "环" : theme === "glass" ? "岛" : "玻");
   if (options.persist !== false) {
     window.localStorage.setItem(COMPACT_THEME_STORAGE_KEY, theme);
   }
 }
 
+function nextCompactTheme(current) {
+  if (current === "rings") return "glass";
+  if (current === "glass") return "island";
+  return "rings";
+}
+
 function toggleCompactTheme() {
-  renderCompactTheme(state.compactTheme === "glass" ? "island" : "glass");
+  renderCompactTheme(nextCompactTheme(state.compactTheme));
+  if (state.snapshot) renderQuotaState(state.snapshot);
 }
 
 function reportInteractionError(error) {

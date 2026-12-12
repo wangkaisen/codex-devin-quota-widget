@@ -1,11 +1,11 @@
 :root {
   color-scheme: dark;
   --compact-scale: 0.46;
-  --compact-layout-width: 500px;
-  --compact-hud-collapsed-height: 86px;
-  --compact-hud-expanded-height: 168px;
-  --compact-strip-collapsed-height: 28px;
-  --compact-strip-expanded-height: 124px;
+  --compact-layout-width: 540px;
+  --compact-hud-collapsed-height: 186px;
+  --compact-hud-expanded-height: 210px;
+  --compact-strip-collapsed-height: 60px;
+  --compact-strip-expanded-height: 200px;
   --compact-ideal-font-size: 11px;
   --compact-advice-font-size: 12px;
   --compact-detail-font-size: 11px;
@@ -23,6 +23,10 @@
 
 * {
   box-sizing: border-box;
+}
+
+[data-stale="true"] {
+  opacity: 0.55;
 }
 
 html,
@@ -223,7 +227,7 @@ button {
 
 .content {
   display: grid;
-  grid-template-columns: 118px 1fr;
+  grid-template-columns: 118px minmax(0, 1fr);
   grid-template-rows: auto auto;
   gap: 12px 14px;
   align-items: center;
@@ -335,6 +339,7 @@ body[data-state="danger"] .liquid-fill {
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
+  min-width: 0;
   min-height: 32px;
   padding: 7px 10px;
   border-radius: 8px;
@@ -520,7 +525,7 @@ body[data-state="danger"] .liquid-fill {
   top: 8px;
   left: 12px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr) 1px) minmax(0, 2.1fr);
   align-items: center;
   column-gap: 16px;
   width: calc(var(--compact-layout-width, 500px) - 24px);
@@ -691,6 +696,12 @@ body[data-state="danger"] .liquid-fill {
   --metric-accent: #9b55ff;
   --metric-accent-strong: #b176ff;
   --metric-accent-soft: rgba(155, 85, 255, 0.24);
+}
+
+.compact-metric-gemini {
+  --metric-accent: #5b6ee8;
+  --metric-accent-strong: #3f4fc4;
+  --metric-accent-soft: rgba(91, 110, 232, 0.24);
 }
 
 .compact-metric-copy {
@@ -1148,7 +1159,7 @@ body:is([data-compact-display="topStrip"], [data-compact-display="taskbar"]) .co
 body:is([data-compact-display="topStrip"], [data-compact-display="taskbar"]) .compact-hud {
   top: 0;
   left: 0;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2.1fr);
   column-gap: 14px;
   width: var(--compact-layout-width, 500px);
   height: var(--compact-strip-collapsed-height, 28px);
@@ -1234,7 +1245,7 @@ body:is([data-compact-display="topStrip"], [data-compact-display="taskbar"]) .co
 body[data-compact-display="topStrip"][data-compact-expanded="true"] .compact-hud,
 body[data-compact-display="topStrip"].is-moving .compact-hud {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: repeat(4, minmax(0, 1fr));
   row-gap: 9px;
   height: var(--compact-strip-expanded-height, 124px);
   padding: 15px 34px 14px 26px;
@@ -1332,97 +1343,85 @@ body:is([data-compact-display="topStrip"], [data-compact-display="taskbar"]) .co
   pointer-events: none;
 }
 
-body[data-compact-display="taskbar"] .compact-shell {
-  width: 320px;
-  height: 48px;
-  transform: none;
-}
-
-body[data-compact-display="taskbar"] .compact-hud {
-  width: 320px;
-  height: 48px;
-  padding: 0 14px 0 10px;
-  column-gap: 10px;
-  border: 1px solid rgba(61, 57, 41, 0.14);
-  border-radius: 20px;
-  background: #f5f0e6;
-  box-shadow: 0 2px 10px rgba(20, 16, 10, 0.28);
-  transition: none;
-}
-
-body[data-compact-display="taskbar"] .compact-metric {
-  --metric-accent: #1e9fc9;
-  --metric-accent-strong: #106e8f;
-  --metric-accent-soft: rgba(30, 159, 201, 0.22);
-}
-
-body[data-compact-display="taskbar"] .compact-metric-short {
-  --metric-accent: #d2613f;
-  --metric-accent-strong: #9c4423;
-  --metric-accent-soft: rgba(210, 97, 63, 0.22);
-}
-
-body[data-compact-display="taskbar"] .compact-metric-label {
-  color: #6b6558;
-  text-shadow: none;
-}
-
-body[data-compact-display="taskbar"] .compact-track {
-  background: rgba(61, 57, 41, 0.22);
-}
-
-body[data-compact-display="taskbar"] .compact-track::after {
-  display: none;
-}
-
-body[data-compact-display="taskbar"] .compact-track-fill {
-  background: linear-gradient(90deg, var(--metric-accent), var(--metric-accent-strong));
-  opacity: 0.8;
-}
-
-body[data-compact-display="taskbar"] .compact-ideal-marker,
-body[data-compact-display="taskbar"] .compact-velocity-marker,
-body[data-compact-display="taskbar"] .compact-pace-signal {
-  display: none;
-}
-
-body[data-compact-display="taskbar"] .compact-metric {
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 6px;
-}
-
-body[data-compact-display="taskbar"] .compact-metric-copy {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-}
-
-body[data-compact-display="taskbar"] .compact-metric-label {
-  font-size: 16px;
-}
-
-body[data-compact-display="taskbar"] .compact-metric-copy strong {
+.compact-antigravity {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
   min-width: 0;
-  font-size: 16px;
+  color: #d8efd9;
+}
+
+.antigravity-heading {
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.antigravity-groups {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.antigravity-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content max-content 36px;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 20px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.antigravity-label {
   white-space: nowrap;
 }
 
-body[data-compact-display="taskbar"] .compact-delta {
-  color: #8a8274;
-  font-size: 13px;
-  font-weight: 600;
+.antigravity-weekly-unavailable {
+  display: block;
 }
 
-body[data-compact-display="taskbar"] .compact-ideal-text,
-body[data-compact-display="taskbar"] .compact-velocity-text {
-  display: none;
+.antigravity-value {
+  color: #94dbab;
 }
 
-body[data-compact-display="taskbar"] .compact-pace-signal {
-  top: 50%;
-  right: 5px;
-  width: 5px;
-  height: 12px;
+.antigravity-reset {
+  color: #c1d5c6;
+}
+
+.antigravity-track {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(135, 177, 150, 0.25);
+}
+
+.antigravity-track > span {
+  display: block;
+  height: 100%;
+  background: #4eac72;
+}
+
+.quota-card.antigravity-card {
+  display: block;
+}
+
+.antigravity-card .antigravity-groups {
+  margin-top: 7px;
+}
+
+.antigravity-card .antigravity-group {
+  font-size: 12px;
+}
+
+.antigravity-card .antigravity-label {
+  color: #d3e2d7;
+}
+
+body[data-compact-display="topStrip"][data-compact-expanded="true"] .compact-antigravity {
+  width: 100%;
 }
 
 body[data-view="compact"] .widget {
@@ -1451,4 +1450,239 @@ body[data-view="compact"] .status {
 
 body[data-view="compact"] .compact-shell {
   display: block;
+}
+
+
+.ring-gauge,
+.compact-hud > .compact-metric.compact-metric-ring-only {
+  display: none;
+}
+
+/* === agent-style rings theme === */
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-hud,
+body[data-compact-display="taskbar"] .compact-hud {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 32px;
+  border-color: rgba(255, 255, 255, 0.08);
+  background: #161618;
+}
+
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-hud-glow,
+body[data-compact-display="taskbar"] .compact-hud-glow,
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-hud-shine,
+body[data-compact-display="taskbar"] .compact-hud-shine,
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-hud::before,
+body[data-compact-display="taskbar"] .compact-hud::before,
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-hud::after,
+body[data-compact-display="taskbar"] .compact-hud::after,
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-divider,
+body[data-compact-display="taskbar"] .compact-divider,
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-track,
+body[data-compact-display="taskbar"] .compact-track,
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-antigravity,
+body[data-compact-display="taskbar"] .compact-antigravity,
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-pace-signal,
+body[data-compact-display="taskbar"] .compact-pace-signal,
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-advice,
+body[data-compact-display="taskbar"] .compact-advice,
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-reset-info,
+body[data-compact-display="taskbar"] .compact-reset-info,
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-metric-label,
+body[data-compact-display="taskbar"] .compact-metric-label,
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-controls,
+body[data-compact-display="taskbar"] .compact-controls,
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-resize-handle,
+body[data-compact-display="taskbar"] .compact-resize-handle {
+  display: none;
+}
+
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-metric,
+body[data-compact-display="taskbar"] .compact-metric {
+  display: flex;
+  flex: 0 0 84px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  gap: 7px;
+}
+
+body[data-compact-theme="rings"][data-compact-display="hud"] .ring-gauge,
+body[data-compact-display="taskbar"] .ring-gauge {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 58px;
+  height: 58px;
+}
+
+body[data-compact-theme="rings"][data-compact-display="hud"] .ring-svg,
+body[data-compact-display="taskbar"] .ring-svg {
+  width: 58px;
+  height: 58px;
+  transform: rotate(-90deg);
+}
+
+body[data-compact-theme="rings"][data-compact-display="hud"] .ring-track,
+body[data-compact-display="taskbar"] .ring-track,
+body[data-compact-theme="rings"][data-compact-display="hud"] .ring-progress,
+body[data-compact-display="taskbar"] .ring-progress {
+  fill: none;
+  stroke-width: 3.2;
+}
+
+body[data-compact-theme="rings"][data-compact-display="hud"] .ring-track,
+body[data-compact-display="taskbar"] .ring-track {
+  stroke: rgba(255, 255, 255, 0.12);
+}
+
+body[data-compact-theme="rings"][data-compact-display="hud"] .ring-progress,
+body[data-compact-display="taskbar"] .ring-progress {
+  stroke: var(--metric-accent);
+  stroke-linecap: round;
+  stroke-dasharray: 97.4;
+  stroke-dashoffset: 97.4;
+  transition: stroke-dashoffset 0.35s ease;
+}
+
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-metric-weekly,
+body[data-compact-display="taskbar"] .compact-metric-weekly {
+  --metric-accent: #2fa8cf;
+}
+
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-metric-short,
+body[data-compact-display="taskbar"] .compact-metric-short {
+  --metric-accent: #d97857;
+}
+
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-metric-gemini,
+body[data-compact-display="taskbar"] .compact-metric-gemini {
+  --metric-accent: #5b6ee8;
+}
+
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-metric-antigravity,
+body[data-compact-display="taskbar"] .compact-metric-antigravity {
+  --metric-accent: #3fae6e;
+}
+
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-metric-claude,
+body[data-compact-display="taskbar"] .compact-metric-claude {
+  --metric-accent: #c96442;
+}
+
+body[data-compact-theme="rings"][data-compact-display="hud"] .ring-center,
+body[data-compact-display="taskbar"] .ring-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+body[data-compact-theme="rings"][data-compact-display="hud"] .ring-app-icon,
+body[data-compact-display="taskbar"] .ring-app-icon {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-metric-copy,
+body[data-compact-display="taskbar"] .compact-metric-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-metric-copy strong,
+body[data-compact-display="taskbar"] .compact-metric-copy strong {
+  min-width: 0;
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 750;
+  line-height: 1.1;
+  text-align: center;
+}
+
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-delta,
+body[data-compact-display="taskbar"] .compact-delta {
+  margin: 0;
+  color: #a7acb5;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-metric.is-low .compact-metric-copy strong,
+body[data-compact-display="taskbar"] .compact-metric.is-low .compact-metric-copy strong {
+  color: #ff6b5b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-compact-theme="rings"][data-compact-display="hud"] .ring-progress,
+  body[data-compact-display="taskbar"] .ring-progress {
+    transition: none;
+  }
+}
+
+/* Taskbar rings stay at their native size, independent of the floating HUD scale. */
+body[data-compact-display="taskbar"] .compact-shell {
+  width: 470px;
+  height: 48px;
+  transform: none;
+}
+
+body[data-compact-display="taskbar"] .compact-hud {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  width: 470px;
+  height: 48px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 24px;
+  background: #18181b;
+  box-shadow: none;
+  transition: none;
+}
+
+body[data-compact-display="taskbar"] .compact-metric,
+body[data-compact-display="taskbar"] .compact-hud > .compact-metric-ring-only {
+  display: flex;
+  flex-direction: row;
+  justify-content: start;
+  gap: 6px;
+}
+
+body[data-compact-display="taskbar"] .ring-gauge,
+body[data-compact-display="taskbar"] .ring-svg {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+}
+
+body[data-compact-display="taskbar"] .ring-app-icon {
+  width: 18px;
+  height: 18px;
+}
+
+body[data-compact-display="taskbar"] .compact-metric-copy {
+  align-items: start;
+  gap: 1px;
+}
+
+body[data-compact-display="taskbar"] .compact-metric-copy strong {
+  font-size: 15px;
+  text-align: left;
+}
+
+body[data-compact-display="taskbar"] .compact-delta {
+  text-align: left;
 }

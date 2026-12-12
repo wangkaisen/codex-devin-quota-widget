@@ -97,7 +97,7 @@ async function getDevinQuota({ signal } = {}) {
   const credentials = await readCredentials();
   const version = await resolveVersion(signal);
   signal?.throwIfAborted();
-  const timeout = AbortSignal.timeout(12000);
+  const timeout = AbortSignal.timeout(25000);
   const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
   let payload;
   let responseError;
