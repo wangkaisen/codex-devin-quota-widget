@@ -137,6 +137,7 @@ const copy = {
     secondary: "Devin 7天",
     gemini: "Gemini 7天",
     signIn: "需登录",
+    geminiLoginHint: "点击登录 Gemini",
     plan: "计划",
     unknown: "未知",
     refresh: "刷新",
@@ -203,6 +204,7 @@ const copy = {
     secondary: "Devin 7d",
     gemini: "Gemini 7d",
     signIn: "Sign in",
+    geminiLoginHint: "Click to sign in to Gemini",
     plan: "Plan",
     unknown: "Unknown",
     refresh: "Refresh",
@@ -467,6 +469,12 @@ function renderGemini(provider) {
   setAttr(els.compactGemini, "aria-label", `Gemini ${percentText(weekly?.remainingPercent)} · ${countdown}`);
   if (usesRingsLayout()) {
     renderRingMetric(els.compactGeminiText, els.compactGeminiDelta, els.ringProgressGemini, "Gemini", weekly, provider, signIn ? t("signIn") : undefined);
+  }
+  if (signIn) {
+    els.compactGemini.dataset.action = "gemini-login";
+    setAttr(els.compactGemini, "title", t("geminiLoginHint"));
+  } else {
+    els.compactGemini.removeAttribute("data-action");
   }
 }
 
@@ -1280,6 +1288,14 @@ els.compactThemeBtn.addEventListener("click", toggleCompactTheme);
 window.addEventListener("mousemove", handleCompactPointerMove);
 window.addEventListener("mouseout", (event) => {
   if (!event.relatedTarget) setCompactExpanded(false);
+});
+els.compactGemini.addEventListener("mousedown", (event) => {
+  if (event.button !== 0 || els.compactGemini.dataset.action !== "gemini-login") return;
+  const startX = event.screenX;
+  const startY = event.screenY;
+  window.addEventListener("mouseup", (upEvent) => {
+    if (Math.hypot(upEvent.screenX - startX, upEvent.screenY - startY) < 4) window.codexQuota.openGeminiLogin();
+  }, { once: true });
 });
 els.compactHud.addEventListener("mousedown", startCompactMove);
 els.compactResizeHandle.addEventListener("mousedown", startCompactResize);

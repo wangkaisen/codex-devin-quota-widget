@@ -1,5 +1,5 @@
 {
-  "name": "codex-quota-widget",
+  "name": "codex-gemini-quota-widget",
   "version": "0.2.3",
   "description": "Codex 额度小组件 / Windows desktop widget for monitoring local Codex usage quota and usage pace.",
   "main": "src/main/main.js",
@@ -8,11 +8,11 @@
   "private": true,
   "repository": {
     "type": "git",
-    "url": "https://github.com/stupdada/codex-quota-widget.git"
+    "url": "https://github.com/wangkaisen/codex-gemini-quota-widget.git"
   },
-  "homepage": "https://github.com/stupdada/codex-quota-widget#readme",
+  "homepage": "https://github.com/wangkaisen/codex-gemini-quota-widget#readme",
   "bugs": {
-    "url": "https://github.com/stupdada/codex-quota-widget/issues"
+    "url": "https://github.com/wangkaisen/codex-gemini-quota-widget/issues"
   },
   "keywords": [
     "codex",
@@ -40,8 +40,8 @@
     "build:dir": "set CSC_IDENTITY_AUTO_DISCOVERY=false&& electron-builder --dir"
   },
   "build": {
-    "appId": "cn.codex.quota.widget",
-    "productName": "Codex Quota Widget",
+    "appId": "cn.codex.gemini.quota.widget",
+    "productName": "Codex Gemini Quota Widget",
     "directories": {
       "output": "dist"
     },

@@ -187,8 +187,8 @@ function requestRateLimits() {
       try {
         await send("initialize", {
           clientInfo: {
-            name: "codex-quota-widget",
-            title: "Codex Quota Widget",
+            name: "codex-gemini-quota-widget",
+            title: "Codex Gemini Quota Widget",
             version: APP_VERSION
           },
           capabilities: null

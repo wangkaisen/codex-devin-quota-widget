@@ -6,6 +6,11 @@ const { QuotaStore } = require("./quota-store");
 const { resolveChromePath, geminiProfileDir } = require("./gemini-service");
 const { COMPACT_LAYOUT, taskbarBounds } = require("../shared/compact-layout");
 
+// Keep settings, cache and history from before the codex-gemini-quota-widget rename.
+if (app.getPath("userData") === path.join(app.getPath("appData"), app.getName())) {
+  app.setPath("userData", path.join(app.getPath("appData"), "codex-quota-widget"));
+}
+
 const APP_ICON_PATH = path.join(__dirname, "../../assets/app-icon.png");
 const TRAY_ICON_PATH = path.join(__dirname, "../../assets/app-icon-tray-16.png");
 const HIDDEN_WINDOW_RELEASE_MS = 60 * 1000;
@@ -95,7 +100,7 @@ function compactMinimumSize(topStrip = isCompactTopStrip) {
 
 async function startApp() {
   if (process.platform === "win32") {
-    app.setAppUserModelId("cn.codex.quota.widget");
+    app.setAppUserModelId("cn.codex.gemini.quota.widget");
   }
 
   const settings = await loadWidgetSettings();
@@ -383,25 +388,13 @@ function openGeminiLogin() {
 function rebuildTrayMenu() {
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: "显示/隐藏", click: toggleWindow },
       { label: "刷新额度", click: () => quotaStore.refreshNow("tray-manual").catch(() => {}) },
-      { label: "灯效设置...", click: openSignalSettingsWindow },
       {
-        label: isCompactMode ? "展开窗口" : "紧凑窗口",
-        click: () => setCompactMode(!isCompactMode)
-      },
-      {
-        label: "停靠到任务栏 / Dock to taskbar",
+        label: "停靠到任务栏",
         type: "checkbox",
         checked: taskbarDock.enabled,
         click: () => setTaskbarDock(!taskbarDock.enabled)
       },
-      {
-        label: isAlwaysOnTop ? "取消置顶" : "置顶",
-        enabled: !taskbarDock.enabled,
-        click: () => setAlwaysOnTop(!isAlwaysOnTop)
-      },
-      { label: "登录 Gemini…", click: openGeminiLogin },
       { type: "separator" },
       { label: "退出", click: quitApp }
     ])
@@ -414,6 +407,7 @@ function registerIpcHandlers() {
 
   ipcMain.handle("quota:state", () => quotaStore.getState());
   ipcMain.handle("quota:refresh", () => quotaStore.refreshNow("manual"));
+  ipcMain.handle("gemini:login", () => openGeminiLogin());
   ipcMain.handle("window:minimize", hideWindow);
   ipcMain.handle("window:close", quitApp);
   ipcMain.handle("window:alwaysOnTop:get", () => isAlwaysOnTop);

@@ -1686,3 +1686,7 @@ body[data-compact-display="taskbar"] .compact-metric-copy strong {
 body[data-compact-display="taskbar"] .compact-delta {
   text-align: left;
 }
+
+.compact-metric[data-action="gemini-login"] {
+  cursor: pointer;
+}

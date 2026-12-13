@@ -83,7 +83,7 @@ async function runElectronChecks() {
   mock.method(geminiService, "geminiProfileDir", () => path.join(dir, "gemini-profile"));
   mock.method(geminiService, "getGeminiQuota", async () => {
     geminiRequests += 1;
-    if (geminiLoginRequired) throw Object.assign(new Error("Gemini 需要登录：在托盘菜单点「登录 Gemini…」。"), { code: "GEMINI_LOGIN_REQUIRED" });
+    if (geminiLoginRequired) throw Object.assign(new Error("Gemini 需要登录：点击显示条上的 Gemini 圆环登录。"), { code: "GEMINI_LOGIN_REQUIRED" });
     if (failGemini) throw new Error("Gemini unavailable");
     return {
       limitId: "gemini", limitName: "Gemini", planType: "ULTRA", primary: null,
@@ -163,7 +163,8 @@ async function runElectronChecks() {
     } } }) };
   });
   const setToolTip = electron.Tray.prototype.setToolTip;
-  mock.method(electron.Tray.prototype, "setToolTip", function (value) { tooltip = value; return setToolTip.call(this, value); });
+  let trayInstance;
+  mock.method(electron.Tray.prototype, "setToolTip", function (value) { trayInstance = this; tooltip = value; return setToolTip.call(this, value); });
   const buildMenu = electron.Menu.buildFromTemplate.bind(electron.Menu);
   mock.method(electron.Menu, "buildFromTemplate", (template) => { trayItems = template; return buildMenu(template); });
   const load = Module._load;
@@ -248,7 +249,7 @@ async function runElectronChecks() {
   assert.equal(initial.providers.devin.quota.secondary.remainingPercent, 31);
   assert.equal(initial.providers.antigravity.quota.secondary.remainingPercent, 78);
   assert.equal(initial.providers.gemini.quota.secondary.remainingPercent, 99);
-  assert.ok(trayItems.some((item) => item.label === "登录 Gemini…"));
+  assert.deepEqual(trayItems.map((item) => item.type === "separator" ? "---" : item.label), ["刷新额度", "停靠到任务栏", "---", "退出"], "The tray menu stays minimal");
   assert.deepEqual(await js("[...document.querySelectorAll('#compactAntigravityGroups .antigravity-value')].map(e => e.textContent)"), ["78%", "83%"], "Display both actual weekly groups");
   assert.doesNotMatch(await js("document.getElementById('compactAntigravityGroups').textContent"), /98%|68%/, "Five-hour values must stay hidden");
   const docked = (await js("window.codexQuota.getCompactDisplayMode()")) === "taskbar";
@@ -381,15 +382,29 @@ async function runElectronChecks() {
     await js("document.getElementById('langBtn').click()");
     assert.equal(await js("document.getElementById('compactGeminiDelta').textContent"), "需登录");
     assert.equal(await js("document.getElementById('compactGemini').dataset.stale"), undefined);
+    const clickGemini = (dx = 0) => js(`(() => {
+      const ring = document.getElementById('compactGemini');
+      ring.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0, screenX: 300, screenY: 300 }));
+      window.dispatchEvent(new MouseEvent('mouseup', { button: 0, screenX: 300 + ${dx}, screenY: 300 }));
+    })()`).then(() => new Promise(resolve => setTimeout(resolve, 100)));
+    assert.equal(await js("document.getElementById('compactGemini').dataset.action"), "gemini-login");
+    assert.equal(await js("document.getElementById('compactGemini').title"), "点击登录 Gemini");
+    loginChild = null;
+    await clickGemini(12);
+    assert.equal(loginChild, null, "Dragging across the Gemini ring does not open the login window");
     const beforeLogin = geminiRequests;
-    trayItems.find((item) => item.label === "登录 Gemini…").click();
-    assert.ok(loginChild, "The login action opens a visible, detached Chrome");
+    await clickGemini();
+    assert.ok(loginChild, "Clicking the Gemini ring opens a visible, detached Chrome");
     failGemini = false;
     geminiLoginRequired = false;
     geminiWeekly = 99;
     loginChild.emit("exit", 0);
     await waitReady();
     assert.ok(geminiRequests > beforeLogin, "Closing the login Chrome refreshes quota");
+    assert.equal(await js("document.getElementById('compactGemini').hasAttribute('data-action')"), false);
+    loginChild = null;
+    await clickGemini();
+    assert.equal(loginChild, null, "Clicking a signed-in Gemini ring does nothing");
     assert.equal(await js("document.getElementById('compactGemini').hasAttribute('data-stale')"), false);
     assert.equal(await js("getComputedStyle(document.getElementById('compactGemini')).opacity"), "1");
     await js("document.getElementById('langBtn').click()");
@@ -638,7 +653,7 @@ async function runElectronChecks() {
     const lastDockedBounds = window.getBounds();
     window.destroy();
     await trayItems.find((item) => /停靠到任务栏/.test(item.label || "")).click();
-    trayItems.find((item) => item.label === "显示/隐藏").click();
+    trayInstance.emit("click");
     for (let i = 0; i < 100; i++) {
       window = electron.BrowserWindow.getAllWindows()[0];
       if (window && !window.webContents.isLoading() && await js("Boolean(window.codexQuota && document.getElementById('brandName'))")) break;

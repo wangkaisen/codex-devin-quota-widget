@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("codexQuota", {
   getQuotaState: () => ipcRenderer.invoke("quota:state"),
   refreshQuota: () => ipcRenderer.invoke("quota:refresh"),
+  openGeminiLogin: () => ipcRenderer.invoke("gemini:login"),
   minimize: () => ipcRenderer.invoke("window:minimize"),
   close: () => ipcRenderer.invoke("window:close"),
   getAlwaysOnTop: () => ipcRenderer.invoke("window:alwaysOnTop:get"),

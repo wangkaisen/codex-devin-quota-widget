@@ -20,7 +20,7 @@ function resolveChromePath() {
 }
 
 function loginRequired() {
-  const error = new Error("Gemini 需要登录：在托盘菜单点「登录 Gemini…」。");
+  const error = new Error("Gemini 需要登录：点击显示条上的 Gemini 圆环登录。");
   error.code = "GEMINI_LOGIN_REQUIRED";
   return error;
 }
