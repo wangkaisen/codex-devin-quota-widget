@@ -50,6 +50,7 @@
       "assets/app-icon.png",
       "assets/app-icon.ico",
       "assets/app-icon-tray-16.png",
+      "assets/app-icon-tray-16@*.png",
       "assets/app-icon-256.png",
       "assets/providers/*",
       "package.json",
