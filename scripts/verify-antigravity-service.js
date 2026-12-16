@@ -68,13 +68,55 @@ async function verify() {
     payload = { response: {} };
     await assert.rejects(getAntigravityQuota({ daemonPaths: [dir] }), /did not return quota groups/);
     failRequest = true;
-    await assert.rejects(getAntigravityQuota({ daemonPaths: [dir] }), (error) => !error.message.includes("synthetic-test-token") && /could not be read/.test(error.message));
+    const noCli = path.join(dir, "agy-missing.exe");
+    await assert.rejects(getAntigravityQuota({ daemonPaths: [dir], cliPath: noCli }), (error) => !error.message.includes("synthetic-test-token") && /could not be read/.test(error.message));
     const abort = new AbortController();
     abort.abort();
     await assert.rejects(getAntigravityQuota({ daemonPaths: [dir], signal: abort.signal }), { name: "AbortError" });
     await fs.writeFile(path.join(dir, "hub_12345.json"), JSON.stringify({ pid: process.pid, httpPort: 70000, csrfToken: "synthetic-test-token" }));
-    await assert.rejects(getAntigravityQuota({ daemonPaths: [dir] }), /not running/);
-    console.log("Verified actual Antigravity weekly summary contract, separate groups, strict period filtering, disabled buckets, reset times, unavailable data and safe errors.");
+    await assert.rejects(getAntigravityQuota({ daemonPaths: [dir], cliPath: noCli }), /not running/);
+    await fs.rm(path.join(dir, "hub_12345.json"));
+
+    const fakeCli = path.join(dir, "agy.exe");
+    await fs.writeFile(fakeCli, "fake");
+    const cliCalls = [];
+    let cliStdout = JSON.stringify({ status: "SUCCESS", command: { name: "usage", data: { description: "", groups: [
+      { name: "Gemini Models", description: "", buckets: [
+        { id: "gemini-weekly", name: "Weekly Limit Remaining", description: "", window: "weekly", remaining_fraction: 0.6109, reset_time: "2026-12-20T02:01:12Z" },
+        { id: "gemini-5h", name: "Five Hour Limit Remaining", window: "5h", remaining_fraction: 0.8276, reset_time: "2026-12-16T06:25:00Z" }
+      ] },
+      { name: "Claude and GPT models", buckets: [
+        { id: "3p-weekly", window: "weekly", remaining_fraction: 0.8874, reset_time: "2026-12-20T06:09:04Z" },
+        { id: "3p-5h", window: "5h", remaining_fraction: 1 }
+      ] }
+    ] } } });
+    const execFile = (file, args, options, callback) => {
+      cliCalls.push({ file, args, options });
+      callback(null, cliStdout, "");
+    };
+    const cliQuota = await getAntigravityQuota({ daemonPaths: [dir], cliPath: fakeCli, execFile });
+    assert.equal(cliCalls.length, 1);
+    assert.equal(cliCalls[0].file, fakeCli);
+    assert.deepEqual(cliCalls[0].args, ["usage", "--json"]);
+    assert.equal(cliCalls[0].options.windowsHide, true);
+    assert.ok(Math.abs(cliQuota.secondary.remainingPercent - 61.09) < 1e-9, "Aggregate is the lowest weekly bucket across groups");
+    assert.deepEqual(cliQuota.quotaGroups.map(({ label }) => label), ["Gemini", "Claude / GPT"]);
+    assert.ok(cliQuota.quotaGroups.every(group => group.bucketId.endsWith("weekly")), "5h buckets are excluded");
+    cliStdout = JSON.stringify({ status: "SUCCESS", command: { data: { groups: [
+      { name: "Gemini Models", buckets: [{ id: "gemini-weekly", window: "weekly", remaining_fraction: 1 }] }
+    ] } } });
+    assert.equal((await getAntigravityQuota({ daemonPaths: [dir], cliPath: fakeCli, execFile })).quotaGroups[0].resetsAt, null);
+    cliStdout = JSON.stringify({ status: "ERROR" });
+    await assert.rejects(getAntigravityQuota({ daemonPaths: [dir], cliPath: fakeCli, execFile }), /agy login/);
+    await fs.writeFile(path.join(dir, "hub_12345.json"), JSON.stringify({ pid: process.pid, httpPort: 12345, csrfToken: "synthetic-test-token" }));
+    failRequest = false;
+    payload = { response: { groups: [
+      { displayName: "Gemini Models", buckets: [{ bucketId: "gemini-weekly", window: "weekly", remainingFraction: 0.5, resetTime }] }
+    ] } };
+    cliCalls.length = 0;
+    await getAntigravityQuota({ daemonPaths: [dir], cliPath: fakeCli, execFile });
+    assert.equal(cliCalls.length, 0, "The CLI is never invoked while the daemon answers");
+    console.log("Verified actual Antigravity weekly summary contract, separate groups, strict period filtering, disabled buckets, reset times, unavailable data, safe errors and agy.exe CLI fallback.");
   } finally {
     mock.restoreAll();
     await fs.rm(dir, { recursive: true, force: true });
