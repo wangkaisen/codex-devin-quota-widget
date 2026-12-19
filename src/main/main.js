@@ -1,9 +1,10 @@
-const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, screen, dialog } = require("electron");
+const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, screen, dialog, shell } = require("electron");
 const { spawn } = require("node:child_process");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { QuotaStore } = require("./quota-store");
 const { resolveChromePath, geminiProfileDir } = require("./gemini-service");
+const { createAuthRequest, exchangeAuthCode, saveColabToken } = require("./colab-auth");
 const { COMPACT_LAYOUT, taskbarBounds } = require("../shared/compact-layout");
 
 // Keep settings, cache and history from before the codex-gemini-quota-widget rename.
@@ -23,6 +24,9 @@ const DEFAULT_SIGNAL_SETTINGS = {
 
 let mainWindow;
 let settingsWindow;
+let colabAuthWindow;
+let colabAuthRequest;
+let colabAuthBusy = false;
 let tray;
 let quotaStore;
 let releaseWindowTimer;
@@ -327,6 +331,10 @@ function updateTrayTooltip(state) {
   const weekly = antigravity?.secondary?.windowDurationMins === 10080 ? antigravity.secondary : null;
   const groups = weekly ? (antigravity.quotaGroups || []).filter(group => group.windowDurationMins === 10080) : [];
   labels.push(weekly ? `Antigravity 7d ${groups.length ? groups.map(group => `${group.label} ${Math.round(group.remainingPercent)}%`).join(" / ") : `${Math.round(weekly.remainingPercent)}%`}` : "Antigravity 周额度暂未提供");
+  const colab = availableQuota(state.providers.colab);
+  const colabUnits = Number(colab?.colab?.balanceUnits);
+  labels.push(Number.isFinite(colabUnits) ? `Colab ${Math.floor(colabUnits)}单元`
+    : state.providers.colab?.error?.code === "COLAB_AUTH_REQUIRED" ? "Colab 需授权" : "Colab --");
   tray.setToolTip(labels.join(" · "));
 }
 
@@ -385,6 +393,69 @@ function openGeminiLogin() {
   }
 }
 
+function openColabAuth() {
+  if (colabAuthWindow && !colabAuthWindow.isDestroyed()) {
+    colabAuthWindow.show();
+    colabAuthWindow.focus();
+    return colabAuthWindow;
+  }
+  colabAuthRequest = createAuthRequest();
+  shell.openExternal(colabAuthRequest.url).catch(() => {
+    dialog.showErrorBox("Colab", "无法打开浏览器授权页面。");
+  });
+  colabAuthWindow = new BrowserWindow({
+    width: 380,
+    height: 220,
+    resizable: false,
+    maximizable: false,
+    minimizable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    autoHideMenuBar: true,
+    show: false,
+    title: "Colab 授权",
+    backgroundColor: "#161618",
+    icon: APP_ICON_PATH,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+  colabAuthWindow.once("ready-to-show", () => {
+    if (colabAuthWindow && !colabAuthWindow.isDestroyed()) colabAuthWindow.show();
+  });
+  colabAuthWindow.on("closed", () => {
+    colabAuthWindow = null;
+    colabAuthRequest = null;
+    colabAuthBusy = false;
+  });
+  colabAuthWindow.loadFile(path.join(__dirname, "../colab-auth/index.html"));
+  return colabAuthWindow;
+}
+
+async function submitColabAuthCode(code) {
+  if (!colabAuthRequest) throw new Error("Colab 授权未开始，请先点击 Colab 圆环。");
+  if (colabAuthBusy) throw new Error("Colab 授权正在进行中。");
+  const value = typeof code === "string" ? code.trim() : "";
+  if (!value) throw new Error("请输入授权码。");
+  colabAuthBusy = true;
+  try {
+    const payload = await exchangeAuthCode({ code: value, verifier: colabAuthRequest.verifier });
+    await saveColabToken(payload);
+    // Close after the IPC reply reaches the prompt window.
+    setImmediate(() => { if (colabAuthWindow && !colabAuthWindow.isDestroyed()) colabAuthWindow.close(); });
+    quotaStore?.refreshNow("colab-auth").catch(() => {});
+    return { ok: true };
+  } finally {
+    colabAuthBusy = false;
+  }
+}
+
+function cancelColabAuth() {
+  if (colabAuthWindow && !colabAuthWindow.isDestroyed()) colabAuthWindow.close();
+}
+
 function rebuildTrayMenu() {
   tray.setContextMenu(
     Menu.buildFromTemplate([
@@ -408,6 +479,9 @@ function registerIpcHandlers() {
   ipcMain.handle("quota:state", () => quotaStore.getState());
   ipcMain.handle("quota:refresh", () => quotaStore.refreshNow("manual"));
   ipcMain.handle("gemini:login", () => openGeminiLogin());
+  ipcMain.handle("colab:auth", () => { openColabAuth(); });
+  ipcMain.handle("colab:auth:submit", (_event, code) => submitColabAuthCode(code));
+  ipcMain.handle("colab:auth:cancel", () => { setImmediate(cancelColabAuth); });
   ipcMain.handle("window:minimize", hideWindow);
   ipcMain.handle("window:close", quitApp);
   ipcMain.handle("window:alwaysOnTop:get", () => isAlwaysOnTop);

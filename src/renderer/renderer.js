@@ -59,6 +59,10 @@ const els = {
   ringProgressGemini: document.getElementById("ringProgressGemini"),
   ringProgressAntigravity: requiredElement("ringProgressAntigravity"),
   ringProgressClaude: requiredElement("ringProgressClaude"),
+  ringProgressColab: requiredElement("ringProgressColab"),
+  compactColab: requiredElement("compactColab"),
+  compactColabText: requiredElement("compactColabText"),
+  compactColabDelta: requiredElement("compactColabDelta"),
   compactAntigravityGemini: requiredElement("compactAntigravityGemini"),
   compactAntigravityGeminiText: requiredElement("compactAntigravityGeminiText"),
   compactAntigravityGeminiDelta: requiredElement("compactAntigravityGeminiDelta"),
@@ -124,6 +128,10 @@ const copy = {
     gemini: "Gemini 7天",
     signIn: "需登录",
     geminiLoginHint: "点击登录 Gemini",
+    reauth: "需授权",
+    colabAuthHint: "点击授权 Colab",
+    computeUnits: "计算单元",
+    sessions: "会话",
     plan: "计划",
     unknown: "未知",
     refresh: "刷新",
@@ -190,6 +198,10 @@ const copy = {
     gemini: "Gemini 7d",
     signIn: "Sign in",
     geminiLoginHint: "Click to sign in to Gemini",
+    reauth: "Authorize",
+    colabAuthHint: "Click to authorize Colab",
+    computeUnits: "compute units",
+    sessions: "sessions",
     plan: "Plan",
     unknown: "Unknown",
     refresh: "Refresh",
@@ -424,9 +436,10 @@ function renderQuota(providers = {}) {
   renderGemini(providers.gemini);
   renderStaleProvider(els.compactAntigravityGroups.closest(".compact-antigravity"), providers.antigravity);
   renderAntigravity(providers.antigravity);
+  renderColab(providers.colab);
   setText(els.primaryText, formatWindow(codex?.secondary));
   setAttr(els.primaryText, "title", codex?.secondary?.resetsAt ? formatReset(codex.secondary.resetsAt) : t("noReset"));
-  const plans = `Codex ${codex?.planType || "--"} · Gemini ${gemini?.planType || "--"} · Antigravity${antigravity?.planType && antigravity.planType !== "unknown" ? ` ${antigravity.planType}` : ""}`;
+  const plans = `Codex ${codex?.planType || "--"} · Gemini ${gemini?.planType || "--"} · Antigravity${antigravity?.planType && antigravity.planType !== "unknown" ? ` ${antigravity.planType}` : ""} · Colab`;
   setText(els.planText, plans);
   setAttr(els.planText, "title", plans);
   renderPaceAdvice(codex?.paceAdvice);
@@ -506,6 +519,45 @@ function renderAntigravity(provider) {
       row.setAttribute("aria-label", `Antigravity ${group.label} ${state.lang === "zh" ? "周额度" : "weekly quota"} ${value.textContent} · ${group.resetsAt ? formatReset(group.resetsAt) : t("noReset")}`);
       container.append(row);
     }
+  }
+}
+
+function formatUnits(units) {
+  const number = finiteNumberOrNull(units);
+  if (number === null) return "--";
+  if (number >= 10000) return `${(number / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+  return String(Math.floor(number));
+}
+
+function formatRateText(rate) {
+  const number = finiteNumberOrNull(rate);
+  return number === null ? null : `${Number(number.toFixed(2))}/h`;
+}
+
+function renderColab(provider) {
+  const authRequired = provider?.error?.code === "COLAB_AUTH_REQUIRED";
+  const quota = availableQuota(provider);
+  const units = quota?.colab ? finiteNumberOrNull(quota.colab.balanceUnits) : null;
+  const rateText = quota?.colab ? formatRateText(quota.colab.consumptionRateHourly) : null;
+  const assignments = quota?.colab ? finiteNumberOrNull(quota.colab.assignmentsCount) : null;
+  const unitsText = units !== null ? formatUnits(units) : "--";
+  const deltaText = rateText ?? (authRequired ? t("reauth") : "--");
+  setText(els.compactColabText, unitsText);
+  setText(els.compactColabDelta, deltaText);
+  els.compactColabDelta.className = "compact-delta neutral";
+  const label = units === null && provider?.error?.message
+    ? `Colab · ${provider.error.message}`
+    : `Colab · ${unitsText} ${t("computeUnits")} · ${rateText ?? "--"} · ${assignments ?? "--"} ${t("sessions")}`;
+  renderStaleProvider(els.compactColab, provider, label);
+  setAttr(els.compactColab, "aria-label", label);
+  if (usesRingsLayout()) {
+    setRingProgress(els.ringProgressColab, els.compactColab, units !== null ? 100 : null);
+  }
+  if (authRequired) {
+    els.compactColab.dataset.action = "colab-auth";
+    setAttr(els.compactColab, "title", t("colabAuthHint"));
+  } else {
+    els.compactColab.removeAttribute("data-action");
   }
 }
 
@@ -787,7 +839,7 @@ function renderQuotaState(snapshot) {
   state.loading = Boolean(snapshot?.refreshing);
   const providers = snapshot?.providers || {};
   renderQuota(providers);
-  const notes = Object.entries({ codex: "Codex", gemini: "Gemini", antigravity: "Antigravity" }).map(([name, label]) => {
+  const notes = Object.entries({ codex: "Codex", gemini: "Gemini", antigravity: "Antigravity", colab: "Colab" }).map(([name, label]) => {
     const provider = providers[name];
     if (provider?.status === "error") return `${label} ${t("unavailable")}: ${friendlyErrorMessage(provider.error)}`;
     if (provider?.fromCache) return `${label} ${t("cached")}`;
@@ -1258,6 +1310,14 @@ els.compactGemini.addEventListener("mousedown", (event) => {
   const startY = event.screenY;
   window.addEventListener("mouseup", (upEvent) => {
     if (Math.hypot(upEvent.screenX - startX, upEvent.screenY - startY) < 4) window.codexQuota.openGeminiLogin();
+  }, { once: true });
+});
+els.compactColab.addEventListener("mousedown", (event) => {
+  if (event.button !== 0 || els.compactColab.dataset.action !== "colab-auth") return;
+  const startX = event.screenX;
+  const startY = event.screenY;
+  window.addEventListener("mouseup", (upEvent) => {
+    if (Math.hypot(upEvent.screenX - startX, upEvent.screenY - startY) < 4) window.codexQuota.openColabAuth();
   }, { once: true });
 });
 els.compactHud.addEventListener("mousedown", startCompactMove);

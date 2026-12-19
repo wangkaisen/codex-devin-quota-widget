@@ -56,7 +56,7 @@ async function verifyCacheLoad() {
         `${JSON.stringify({ version: 1, provider, savedAt: "2026-06-10T00:01:00.000Z", quota: cachedQuota })}\n`,
         "utf8"
       );
-      const store = new QuotaStore({ readAntigravityQuota: async () => quota(90), readGeminiQuota: async () => quota(99), userDataPath: dir, autoSchedule: false });
+      const store = new QuotaStore({ readAntigravityQuota: async () => quota(90), readColabQuota: async () => quota(42), readGeminiQuota: async () => quota(99), userDataPath: dir, autoSchedule: false });
       await store.loadCache();
       const state = store.getState();
       assert.equal(state.status, "partial");
@@ -77,7 +77,7 @@ async function verifyRefreshCoalescing() {
     });
 
     const store = new QuotaStore({
-      readAntigravityQuota: async () => quota(90), readGeminiQuota: async () => quota(99), userDataPath: dir,
+      readAntigravityQuota: async () => quota(90), readColabQuota: async () => quota(42), readGeminiQuota: async () => quota(99), userDataPath: dir,
       readQuota: async () => {
         calls += 1;
         await gate;
@@ -110,7 +110,7 @@ async function verifyFailurePreservesQuota() {
     );
 
     const store = new QuotaStore({
-      readAntigravityQuota: async () => quota(90), readGeminiQuota: async () => quota(99), userDataPath: dir,
+      readAntigravityQuota: async () => quota(90), readColabQuota: async () => quota(42), readGeminiQuota: async () => quota(99), userDataPath: dir,
       readQuota: async () => {
         throw new Error("network unavailable");
       },
@@ -129,7 +129,7 @@ async function verifyHistoryBackedVelocityAdvice() {
   await withTempDir(async (dir) => {
     const samples = [quota(70, "2026-06-10T00:00:00.000Z"), quota(64, "2026-06-10T06:00:00.000Z")];
     const store = new QuotaStore({
-      readAntigravityQuota: async () => quota(90), readGeminiQuota: async () => quota(99), userDataPath: dir,
+      readAntigravityQuota: async () => quota(90), readColabQuota: async () => quota(42), readGeminiQuota: async () => quota(99), userDataPath: dir,
       readQuota: async () => samples.shift(),
       autoSchedule: false
     });
@@ -159,7 +159,7 @@ async function verifyHistoryBackedVelocityAdvice() {
 async function verifyVisibleRefreshIntervalCanChange() {
   await withTempDir(async (dir) => {
     const store = new QuotaStore({
-      readAntigravityQuota: async () => quota(90), readGeminiQuota: async () => quota(99), userDataPath: dir,
+      readAntigravityQuota: async () => quota(90), readColabQuota: async () => quota(42), readGeminiQuota: async () => quota(99), userDataPath: dir,
       readQuota: async () => quota(80),
       visibleRefreshIntervalMs: 10_000,
       autoSchedule: false
@@ -176,7 +176,7 @@ async function verifyProviderCacheIsolation() {
   await withTempDir(async (dir) => {
     const fetchedAt = new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString();
     const options = {
-      readAntigravityQuota: async () => quota(90), userDataPath: dir, autoSchedule: false,
+      readAntigravityQuota: async () => quota(90), readColabQuota: async () => quota(42), userDataPath: dir, autoSchedule: false,
       readQuota: async () => quota(80, fetchedAt),
       readGeminiQuota: async () => ({ ...quota(30, fetchedAt), limitId: "gemini" })
     };
@@ -211,7 +211,7 @@ async function verifyDestroyedResponses() {
       const signals = [];
       const gate = new Promise((resolve, rejectPromise) => { resolveRequest = resolve; reject = rejectPromise; });
       const reader = (_reason, { signal }) => { signals.push(signal); return gate; };
-      const store = new QuotaStore({ readAntigravityQuota: async () => quota(90), readGeminiQuota: reader, userDataPath: dir, autoSchedule: false, readQuota: reader });
+      const store = new QuotaStore({ readAntigravityQuota: async () => quota(90), readColabQuota: async () => quota(42), readGeminiQuota: reader, userDataPath: dir, autoSchedule: false, readQuota: reader });
       const pending = store.refreshNow();
       store.destroy();
       assert.equal(signals.length, 2);
@@ -234,7 +234,7 @@ async function verifyColdFailureAndRecovery() {
         if (fail && name === failing) throw new Error(`${name} offline`);
         return quota(name === "codex" ? 81 : 32);
       };
-      const store = new QuotaStore({ readAntigravityQuota: async () => quota(90), userDataPath: dir, autoSchedule: false,
+      const store = new QuotaStore({ readAntigravityQuota: async () => quota(90), readColabQuota: async () => quota(42), userDataPath: dir, autoSchedule: false,
         readQuota: reader("codex"), readGeminiQuota: reader("gemini") });
       const partial = await store.refreshNow();
       assert.equal(partial.status, "partial");
@@ -252,7 +252,7 @@ async function verifyColdFailureAndRecovery() {
 async function verifySharedSchedule() {
   await withTempDir(async (dir) => {
     const calls = { codex: 0, gemini: 0 };
-    const store = new QuotaStore({ readAntigravityQuota: async () => quota(90), userDataPath: dir, visibleRefreshIntervalMs: 20, hiddenRefreshIntervalMs: 60000,
+    const store = new QuotaStore({ readAntigravityQuota: async () => quota(90), readColabQuota: async () => quota(42), userDataPath: dir, visibleRefreshIntervalMs: 20, hiddenRefreshIntervalMs: 60000,
       readQuota: async () => { calls.codex += 1; return quota(80); },
       readGeminiQuota: async () => { calls.gemini += 1; return quota(99); }
     });
@@ -280,7 +280,7 @@ async function verifyDualRefresh() {
     const gate = new Promise((resolve) => { release = resolve; });
     let failGemini = false;
     const store = new QuotaStore({
-      readAntigravityQuota: async () => quota(90), userDataPath: dir, autoSchedule: false,
+      readAntigravityQuota: async () => quota(90), readColabQuota: async () => quota(42), userDataPath: dir, autoSchedule: false,
       readQuota: async (reason) => { calls.push(`codex:${reason}`); await gate; return quota(80); },
       readGeminiQuota: async (reason) => {
         calls.push(`gemini:${reason}`);
@@ -314,6 +314,7 @@ async function verifyAntigravityRefresh() {
     let fail = false;
     const options = {
       readGeminiQuota: async () => quota(99),
+      readColabQuota: async () => quota(42),
       userDataPath: dir, autoSchedule: false,
       readQuota: async () => quota(80),
       readAntigravityQuota: async () => {
@@ -344,20 +345,21 @@ async function verifyGeminiRefresh() {
       userDataPath: dir, autoSchedule: false,
       readQuota: async () => quota(80),
       readAntigravityQuota: async () => quota(90),
+      readColabQuota: async () => quota(42),
       readGeminiQuota: async () => {
         if (fail) throw Object.assign(new Error("Gemini sign in required"), { code: "GEMINI_LOGIN_REQUIRED" });
         return { ...quota(99), limitId: "gemini", primary: null };
       }
     });
     const ready = await store.refreshNow();
-    assert.deepEqual(Object.keys(ready.providers).sort(), ["antigravity", "codex", "gemini"]);
+    assert.deepEqual(Object.keys(ready.providers).sort(), ["antigravity", "codex", "colab", "gemini"]);
     assert.equal(ready.status, "ready");
     assert.equal(ready.providers.gemini.quota.remainingPercent, 99);
     fail = true;
     const partial = await store.refreshNow();
     assert.equal(partial.status, "partial");
     assert.equal(partial.providers.gemini.error.code, "GEMINI_LOGIN_REQUIRED");
-    for (const name of ["codex", "antigravity"]) assert.equal(partial.providers[name].status, "ready");
+    for (const name of ["codex", "antigravity", "colab"]) assert.equal(partial.providers[name].status, "ready");
     store.destroy();
 
     const providers = Object.fromEntries(["codex", "antigravity"].map((name) => [name, { quota: quota(42) }]));

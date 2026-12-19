@@ -1559,6 +1559,11 @@ body[data-compact-display="taskbar"] .compact-metric-claude {
   --metric-accent: #c96442;
 }
 
+body[data-compact-theme="rings"][data-compact-display="hud"] .compact-metric-colab,
+body[data-compact-display="taskbar"] .compact-metric-colab {
+  --metric-accent: #f9ab00;
+}
+
 body[data-compact-theme="rings"][data-compact-display="hud"] .ring-center,
 body[data-compact-display="taskbar"] .ring-center {
   position: absolute;
@@ -1619,16 +1624,16 @@ body[data-compact-display="taskbar"] .compact-metric.is-low .compact-metric-copy
 
 /* Taskbar rings stay at their native size, independent of the floating HUD scale. */
 body[data-compact-display="taskbar"] .compact-shell {
-  width: 390px;
+  width: 470px;
   height: 48px;
   transform: none;
 }
 
 body[data-compact-display="taskbar"] .compact-hud {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
-  width: 390px;
+  width: 470px;
   height: 48px;
   padding: 0 12px;
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -1672,6 +1677,7 @@ body[data-compact-display="taskbar"] .compact-delta {
   text-align: left;
 }
 
-.compact-metric[data-action="gemini-login"] {
+.compact-metric[data-action="gemini-login"],
+.compact-metric[data-action="colab-auth"] {
   cursor: pointer;
 }
