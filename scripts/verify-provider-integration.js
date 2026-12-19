@@ -4,11 +4,11 @@ const path = require("node:path");
 const childProcess = require("node:child_process");
 const { taskbarBounds } = require("../src/shared/compact-layout");
 
-assert.deepEqual(taskbarBounds({ x: 0, y: 0, width: 1920, height: 1080 }), { x: 1150, y: 1032, width: 470, height: 48 });
-assert.deepEqual(taskbarBounds({ x: -1920, y: -200, width: 1920, height: 1080 }), { x: -770, y: 832, width: 470, height: 48 });
+assert.deepEqual(taskbarBounds({ x: 0, y: 0, width: 1920, height: 1080 }), { x: 1230, y: 1032, width: 390, height: 48 });
+assert.deepEqual(taskbarBounds({ x: -1920, y: -200, width: 1920, height: 1080 }), { x: -690, y: 832, width: 390, height: 48 });
 assert.equal(taskbarBounds({ x: 0, y: 0, width: 1366, height: 768 }, 0).x, 0, "A saved x of zero is valid");
 assert.equal(taskbarBounds({ x: -1920, y: 0, width: 1920, height: 1080 }, -9999).x, -1920);
-assert.equal(taskbarBounds({ x: -1920, y: 0, width: 1920, height: 1080 }, 9999).x, -470);
+assert.equal(taskbarBounds({ x: -1920, y: 0, width: 1920, height: 1080 }, 9999).x, -390);
 
 if (!process.versions.electron) {
   (async () => {
@@ -61,14 +61,11 @@ async function runElectronChecks() {
         ...(phase === "wide" ? { width: 780 } : {}) } }
     }));
   }
-  let devinRequests = 0;
   let codexRequests = 0;
   let failCodex = false;
-  let devinWeekly = 31;
   let codexWeekly = 60;
   let tooltip;
   let trayItems;
-  let failDevin = false;
   let failAntigravity = false;
   let antigravityClaudeMissing = false;
   let failGemini = false;
@@ -114,27 +111,20 @@ async function runElectronChecks() {
     child.stdout = new EventEmitter();
     child.stderr = new EventEmitter();
     child.kill = () => { child.killed = true; };
-    if (args[0] === "version") {
-      queueMicrotask(() => {
-        child.stdout.emit("data", Buffer.from("devin 3000.10.67 (test)"));
-        child.emit("close", 0);
-      });
-    } else {
-      child.stdin = { write(line) {
-        const request = JSON.parse(line);
-        if (request.method !== "initialize") codexRequests += 1;
-        if (failCodex && request.method !== "initialize") {
-          queueMicrotask(() => child.stdout.emit("data", Buffer.from(`${JSON.stringify({ id: request.id, error: { message: "Codex unavailable" } })}\n`)));
-          return;
-        }
-        const result = request.method === "initialize" ? {} : { rateLimitsByLimitId: { codex: {
-          planType: "plus",
-          primary: { usedPercent: 92, windowDurationMins: 300, resetsAt: Math.floor(Date.now() / 1000) + 18000 },
-          secondary: { usedPercent: 100 - codexWeekly, windowDurationMins: 10080, resetsAt: Math.floor(Date.now() / 1000) + 604800 }
-        } } };
-        queueMicrotask(() => child.stdout.emit("data", Buffer.from(`${JSON.stringify({ id: request.id, result })}\n`)));
-      } };
-    }
+    child.stdin = { write(line) {
+      const request = JSON.parse(line);
+      if (request.method !== "initialize") codexRequests += 1;
+      if (failCodex && request.method !== "initialize") {
+        queueMicrotask(() => child.stdout.emit("data", Buffer.from(`${JSON.stringify({ id: request.id, error: { message: "Codex unavailable" } })}\n`)));
+        return;
+      }
+      const result = request.method === "initialize" ? {} : { rateLimitsByLimitId: { codex: {
+        planType: "plus",
+        primary: { usedPercent: 92, windowDurationMins: 300, resetsAt: Math.floor(Date.now() / 1000) + 18000 },
+        secondary: { usedPercent: 100 - codexWeekly, windowDurationMins: 10080, resetsAt: Math.floor(Date.now() / 1000) + 604800 }
+      } } };
+      queueMicrotask(() => child.stdout.emit("data", Buffer.from(`${JSON.stringify({ id: request.id, result })}\n`)));
+    } };
     return child;
   });
   mock.method(globalThis, "fetch", async (url, options) => {
@@ -152,15 +142,7 @@ async function runElectronChecks() {
         ] }
       ].filter(group => !antigravityClaudeMissing || group.displayName === "Gemini Models") } }) };
     }
-    devinRequests += 1;
-    assert.equal(url, "https://server.codeium.com/exa.seat_management_pb.SeatManagementService/GetUserStatus");
-    assert.equal(options.redirect, "error");
-    if (failDevin) return { ok: false, status: 503 };
-    return { ok: true, json: async () => ({ planInfo: { planName: "Pro" }, userStatus: { planStatus: {
-      dailyQuotaRemainingPercent: 74, weeklyQuotaRemainingPercent: devinWeekly,
-      dailyQuotaResetAtUnix: String(Math.floor(Date.now() / 1000) + 86400),
-      weeklyQuotaResetAtUnix: String(Math.floor(Date.now() / 1000) + 604800)
-    } } }) };
+    assert.fail(`Unexpected fetch: ${url}`);
   });
   const setToolTip = electron.Tray.prototype.setToolTip;
   let trayInstance;
@@ -226,34 +208,33 @@ async function runElectronChecks() {
       });
     })()`);
     assert.deepEqual(metrics.map(metric => metric.icon), [
-      "../../assets/providers/codex.png", "../../assets/providers/devin.png", "../../assets/providers/gemini.png",
+      "../../assets/providers/codex.png", "../../assets/providers/gemini.png",
       "../../assets/providers/antigravity.png", "../../assets/providers/claude.svg"
-    ], "The taskbar shows five rings in provider order for every theme");
+    ], "The taskbar shows four rings in provider order for every theme");
     assert.deepEqual(metrics.map(metric => metric.percentage), percentages);
-    const names = ["Codex", "Devin", "Gemini", "Antigravity Gemini", "Antigravity Claude / GPT"];
+    const names = ["Codex", "Gemini", "Antigravity Gemini", "Antigravity Claude / GPT"];
     metrics.forEach((metric, index) => {
       assert.ok(metric.loaded && metric.labelHidden && metric.textFits, `${names[index]} icon and stacked text fit without labels: ${JSON.stringify(metric)}`);
-      assert.ok(metric.left >= 0 && metric.right <= 470 && metric.top >= 0 && metric.bottom <= 48, `${names[index]} fits the dock`);
+      assert.ok(metric.left >= 0 && metric.right <= 390 && metric.top >= 0 && metric.bottom <= 48, `${names[index]} fits the dock`);
       if (index > 0) assert.ok(metrics[index - 1].right <= metric.left, "Taskbar items do not overlap");
-      assert.ok(/^(\d+[dhm]|--)$/.test(metric.countdown) || (index === 2 && metric.countdown === signIn), "Simple countdown or Gemini sign-in text");
+      assert.ok(/^(\d+[dhm]|--)$/.test(metric.countdown) || (index === 1 && metric.countdown === signIn), "Simple countdown or Gemini sign-in text");
       assert.ok(metric.ariaLabel.startsWith(names[index]), "Accessible name identifies the weekly quota");
       assert.ok(metric.title, "Ring tooltip is present");
     });
-    assert.equal(new Set(metrics.map(metric => metric.stroke)).size, 5, "Each provider keeps its ring color");
+    assert.equal(new Set(metrics.map(metric => metric.stroke)).size, 4, "Each provider keeps its ring color");
     assert.equal(await js("document.querySelector('.compact-antigravity').getBoundingClientRect().width"), 0, "The old Antigravity list is hidden");
     assert.equal(await js("[...document.querySelectorAll('.compact-track, .compact-controls, .compact-advice, .compact-reset-info, .compact-pace-signal')].every(element => element.getBoundingClientRect().width === 0)"), true, "The dock only shows ring items");
     return metrics;
   }
   const initial = await waitReady();
   assert.equal(initial.providers.codex.quota.secondary.remainingPercent, 60);
-  assert.equal(initial.providers.devin.quota.secondary.remainingPercent, 31);
   assert.equal(initial.providers.antigravity.quota.secondary.remainingPercent, 78);
   assert.equal(initial.providers.gemini.quota.secondary.remainingPercent, 99);
   assert.deepEqual(trayItems.map((item) => item.type === "separator" ? "---" : item.label), ["刷新额度", "停靠到任务栏", "---", "退出"], "The tray menu stays minimal");
   assert.deepEqual(await js("[...document.querySelectorAll('#compactAntigravityGroups .antigravity-value')].map(e => e.textContent)"), ["78%", "83%"], "Display both actual weekly groups");
   assert.doesNotMatch(await js("document.getElementById('compactAntigravityGroups').textContent"), /98%|68%/, "Five-hour values must stay hidden");
   const docked = (await js("window.codexQuota.getCompactDisplayMode()")) === "taskbar";
-  if (docked) await checkTaskbarRings(["60%", "31%", "99%", "78%", "83%"]);
+  if (docked) await checkTaskbarRings(["60%", "99%", "78%", "83%"]);
   if (phase === "dual") {
     assert.deepEqual(await js("[document.body.dataset.compactTheme, document.body.dataset.compactDisplay]"), ["rings", "hud"]);
     await js("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
@@ -261,16 +242,16 @@ async function runElectronChecks() {
     assert.deepEqual(await js(`Array.from(document.querySelectorAll('.compact-metric'))
       .filter(metric => metric.querySelector('.ring-gauge')?.getBoundingClientRect().width > 0)
       .map(metric => metric.querySelector('.ring-app-icon')?.getAttribute('src'))`), [
-      "../../assets/providers/codex.png", "../../assets/providers/devin.png", "../../assets/providers/gemini.png",
+      "../../assets/providers/codex.png", "../../assets/providers/gemini.png",
       "../../assets/providers/antigravity.png", "../../assets/providers/claude.svg"
-    ], "Rings HUD shows exactly five app icons in provider order");
+    ], "Rings HUD shows exactly four app icons in provider order");
     assert.equal(await js(`(async () => {
       await Promise.all([...document.querySelectorAll('.ring-app-icon')].map(icon => icon.decode()));
       return [...document.querySelectorAll('.ring-app-icon')].every(icon => icon.naturalWidth > 0);
     })()`), true, "All packaged provider icons load");
     assert.deepEqual(await js(`Array.from(document.querySelectorAll('.compact-metric'))
       .filter(metric => metric.querySelector('.ring-gauge')?.getBoundingClientRect().width > 0)
-      .map(metric => metric.querySelector('.compact-metric-copy strong').textContent)`), ["60%", "31%", "99%", "78%", "83%"]);
+      .map(metric => metric.querySelector('.compact-metric-copy strong').textContent)`), ["60%", "99%", "78%", "83%"]);
     assert.equal(await js(`Array.from(document.querySelectorAll('.compact-metric-label'))
       .every(label => label.getBoundingClientRect().width === 0)`), true, "Rings HUD hides provider labels");
     assert.equal(await js(`Array.from(document.querySelectorAll('.compact-metric'))
@@ -279,8 +260,8 @@ async function runElectronChecks() {
         && metric.title === metric.getAttribute('aria-label') && metric.title.includes('周额度')
         && metric.getBoundingClientRect().left >= 0 && metric.getBoundingClientRect().right <= innerWidth
         && metric.getBoundingClientRect().bottom <= innerHeight)`), true, "Ring countdowns, accessible names and bounds are valid");
-    const ringColors = await js(`['Weekly', 'Short', 'Gemini'].map(name => getComputedStyle(document.getElementById('ringProgress' + name)).stroke)`);
-    assert.equal(new Set(ringColors).size, 3, "Codex, Devin and Gemini have distinct ring colors");
+    const ringColors = await js(`['Weekly', 'Gemini', 'Antigravity'].map(name => getComputedStyle(document.getElementById('ringProgress' + name)).stroke)`);
+    assert.equal(new Set(ringColors).size, 3, "Codex, Gemini and Antigravity have distinct ring colors");
     codexWeekly = 3;
     await js("window.codexQuota.refreshQuota()");
     assert.equal(await js("getComputedStyle(document.getElementById('ringProgressWeekly')).stroke"), ringColors[0], "Low quota keeps its provider ring color");
@@ -322,16 +303,16 @@ async function runElectronChecks() {
     await js("window.codexQuota.refreshQuota()");
     await fs.writeFile(path.join(__dirname, "../artifacts/rings-hud.png"), (await window.webContents.capturePage()).toPNG());
   }
-  assert.deepEqual(await js("['compactWeeklyLabel', 'compactWeeklyText', 'compactShortLabel', 'compactShortText', 'compactGeminiLabel', 'compactGeminiText'].map(id => document.getElementById(id).textContent)"), docked ? ["Codex", "60%", "Devin", "31%", "Gemini", "99%"] : ["C7d", "60%", "D7d", "31%", "G7d", "99%"]);
+  assert.deepEqual(await js("['compactWeeklyLabel', 'compactWeeklyText', 'compactGeminiLabel', 'compactGeminiText'].map(id => document.getElementById(id).textContent)"), docked ? ["Codex", "60%", "Gemini", "99%"] : ["C7d", "60%", "G7d", "99%"]);
   assert.equal(await js("document.getElementById('providerBtn')"), null);
   assert.equal(await js("typeof window.codexQuota.getProvider"), "undefined");
   assert.equal(await js("typeof window.codexQuota.setProvider"), "undefined");
   assert.equal(await js("typeof window.codexQuota.onProviderChanged"), "undefined");
   assert.equal(trayItems.some((item) => /切换到/.test(item.label || "")), false);
-  assert.equal(tooltip, "Codex 7d 60% · Devin 7d 31% · Gemini 7d 99% · Antigravity 7d Gemini 78% / Claude / GPT 83%");
+  assert.equal(tooltip, "Codex 7d 60% · Gemini 7d 99% · Antigravity 7d Gemini 78% / Claude / GPT 83%");
   if (phase === "legacy" || phase === "wide") {
-    assert.equal(window.getBounds().x, phase === "wide" ? 810 : 850, "Resizing an old dock preserves its right edge");
-    assert.equal(window.getBounds().width, 470);
+    assert.equal(window.getBounds().x, phase === "wide" ? 890 : 930, "Resizing an old dock preserves its right edge");
+    assert.equal(window.getBounds().width, 390);
     console.log(`Verified ${phase === "wide" ? "780px" : "legacy 320px"} dock position migration preserves the right edge.`);
   } else if (phase === "restart") {
     assert.equal((await js("window.codexQuota.getSignalSettings()")).quotaRefreshMs, 120000);
@@ -341,16 +322,15 @@ async function runElectronChecks() {
     await trayItems.find((item) => /停靠到任务栏/.test(item.label || "")).click();
     assert.equal(await js("window.codexQuota.getCompactDisplayMode()"), "topStrip");
     assert.deepEqual(window.getBounds(), expected.undocked, "The previous compact position survives a docked restart");
-    assert.ok(devinRequests > 0 && codexRequests > 0);
-    console.log("Verified both providers, signal settings, docked position, and undocking restoration after an Electron restart.");
+    assert.ok(codexRequests > 0 && geminiRequests > 0);
+    console.log("Verified all providers, signal settings, docked position, and undocking restoration after an Electron restart.");
   } else {
     await js("window.codexQuota.setCompactMode(false)");
-    assert.deepEqual(await js("['primaryLabel', 'secondaryLabel', 'geminiLabel', 'remaining'].map(id => document.getElementById(id).textContent)"), ["Codex 7天", "Devin 7天", "Gemini 7天", "31%"]);
-    assert.equal(await js("document.getElementById('liquidFill').style.height"), "31%");
+    assert.deepEqual(await js("['primaryLabel', 'geminiLabel', 'remaining'].map(id => document.getElementById(id).textContent)"), ["Codex 7天", "Gemini 7天", "60%"]);
+    assert.equal(await js("document.getElementById('liquidFill').style.height"), "60%");
     assert.match(await js("document.getElementById('primaryText').textContent"), /^60%/);
-    assert.match(await js("document.getElementById('secondaryText').textContent"), /^31%/);
     await js("document.getElementById('langBtn').click()");
-    assert.deepEqual(await js("['primaryLabel', 'secondaryLabel', 'geminiLabel'].map(id => document.getElementById(id).textContent)"), ["Codex 7d", "Devin 7d", "Gemini 7d"]);
+    assert.deepEqual(await js("['primaryLabel', 'geminiLabel'].map(id => document.getElementById(id).textContent)"), ["Codex 7d", "Gemini 7d"]);
     assert.equal(await js(`(() => {
       const brand = document.querySelector('.brand').getBoundingClientRect();
       const actions = document.querySelector('.window-actions').getBoundingClientRect();
@@ -418,7 +398,7 @@ async function runElectronChecks() {
       assert.deepEqual(await js("['compactGeminiText', 'compactGeminiDelta', 'geminiText'].map(id => document.getElementById(id).textContent)"), ["--", "--", "--"], `Unavailable after failure with reset ${resetsAt}`);
       assert.equal(await js("document.getElementById('compactGemini').hasAttribute('data-stale')"), false);
       assert.equal(await js("document.getElementById('compactGeminiFill').style.width"), "0%");
-      assert.equal(await js("document.getElementById('remaining').textContent"), "31%");
+      assert.equal(await js("document.getElementById('remaining').textContent"), "60%");
       assert.match(tooltip, /Gemini --/);
       geminiLoginRequired = true;
       await js("window.codexQuota.refreshQuota()");
@@ -439,70 +419,67 @@ async function runElectronChecks() {
     geminiFetchedAt = null;
     await js("window.codexQuota.refreshQuota()");
 
-    failDevin = true;
-    // A refresh already in flight (login exit or schedule) predates failDevin; start a fresh one after it.
+    failCodex = true;
+    // A refresh already in flight (login exit or schedule) predates failCodex; start a fresh one after it.
     await js("window.codexQuota.refreshQuota()");
     const partial = await js("window.codexQuota.refreshQuota()");
     assert.equal(partial.status, "partial");
-    assert.equal(partial.providers.devin.status, "error");
-    assert.deepEqual(await js("['compactWeeklyText', 'compactShortText'].map(id => document.getElementById(id).textContent)"), ["60%", "31%"]);
-    assert.equal(await js("document.getElementById('compactShortText').closest('.compact-metric').dataset.stale"), "true");
-    assert.equal(await js("getComputedStyle(document.getElementById('compactShortText').closest('.compact-metric')).opacity"), "0.55");
-    assert.equal(await js("document.getElementById('compactShortText').closest('.compact-metric').title"), `Updated ${new Date(partial.providers.devin.lastUpdatedAt).toTimeString().slice(0, 5)} · latest refresh failed`);
-    assert.equal(await js("document.getElementById('compactShortFill').style.width"), "31%");
-    assert.match(await js("document.getElementById('statusText').textContent"), /Devin.*unavailable/i);
-    assert.equal(tooltip, "Codex 7d 60% · Devin 7d 31% · Gemini 7d 99% · Antigravity 7d Gemini 78% / Claude / GPT 83%");
+    assert.equal(partial.providers.codex.status, "error");
+    assert.deepEqual(await js("['compactWeeklyText', 'compactGeminiText'].map(id => document.getElementById(id).textContent)"), ["60%", "99%"]);
+    assert.equal(await js("document.getElementById('compactWeeklyText').closest('.compact-metric').dataset.stale"), "true");
+    assert.equal(await js("getComputedStyle(document.getElementById('compactWeeklyText').closest('.compact-metric')).opacity"), "0.55");
+    assert.equal(await js("document.getElementById('compactWeeklyText').closest('.compact-metric').title"), `Updated ${new Date(partial.providers.codex.lastUpdatedAt).toTimeString().slice(0, 5)} · latest refresh failed`);
+    assert.equal(await js("document.getElementById('compactWeeklyFill').style.width"), "60%");
+    assert.match(await js("document.getElementById('statusText').textContent"), /Codex.*unavailable/i);
+    assert.equal(tooltip, "Codex 7d 60% · Gemini 7d 99% · Antigravity 7d Gemini 78% / Claude / GPT 83%");
     await js("document.getElementById('langBtn').click()");
-    assert.match(await js("document.getElementById('statusText').textContent"), /Devin.*不可用/);
-    assert.match(await js("document.getElementById('secondaryText').textContent"), /^31%/);
-    assert.match(await js("document.getElementById('compactShortText').closest('.compact-metric').title"), /^上次更新 \d{2}:\d{2} · 本次读取失败$/);
-    failCodex = true;
+    assert.match(await js("document.getElementById('statusText').textContent"), /Codex.*不可用/);
+    assert.match(await js("document.getElementById('primaryText').textContent"), /^60%/);
+    assert.match(await js("document.getElementById('compactWeeklyText').closest('.compact-metric').title"), /^上次更新 \d{2}:\d{2} · 本次读取失败$/);
+    failGemini = true;
     const onlyAntigravity = await js("window.codexQuota.refreshQuota()");
     assert.equal(onlyAntigravity.status, "partial");
-    assert.equal(await js("document.getElementById('remaining').textContent"), "31%", "Unexpired failed providers still participate in the minimum");
+    assert.equal(await js("document.getElementById('remaining').textContent"), "60%", "Unexpired failed providers still participate in the minimum");
     failAntigravity = true;
-    failGemini = true;
     assert.equal((await js("window.codexQuota.refreshQuota()")).status, "error");
-    assert.deepEqual(await js("['compactWeeklyText', 'compactShortText', 'compactGeminiText', 'remaining'].map(id => document.getElementById(id).textContent)"), ["60%", "31%", "99%", "31%"]);
+    assert.deepEqual(await js("['compactWeeklyText', 'compactGeminiText', 'remaining'].map(id => document.getElementById(id).textContent)"), ["60%", "99%", "60%"]);
     assert.deepEqual(await js("[...document.querySelectorAll('#compactAntigravityGroups .antigravity-value')].map(e => e.textContent)"), ["78%", "83%"]);
     assert.deepEqual(await js("[...document.querySelectorAll('#antigravityGroups .antigravity-value')].map(e => e.textContent)"), ["78%", "83%"]);
-    assert.equal(await js("document.querySelectorAll('[data-stale=\"true\"]').length"), 4, "Every failed provider is marked without changing the aggregate error status");
+    assert.equal(await js("document.querySelectorAll('[data-stale=\"true\"]').length"), 3, "Every failed provider is marked without changing the aggregate error status");
     assert.match(await js("document.querySelector('.compact-antigravity').title"), /^上次更新 \d{2}:\d{2} · 本次读取失败$/);
     assert.equal(await js("document.querySelector('#compactAntigravityGroups .antigravity-group').title === document.querySelector('.compact-antigravity').title"), true, "Group tooltips also disclose the failed refresh");
-    assert.equal(tooltip, "Codex 7d 60% · Devin 7d 31% · Gemini 7d 99% · Antigravity 7d Gemini 78% / Claude / GPT 83%");
+    assert.equal(tooltip, "Codex 7d 60% · Gemini 7d 99% · Antigravity 7d Gemini 78% / Claude / GPT 83%");
     await fs.writeFile(path.join(__dirname, "../artifacts/stale-quota-full.png"), (await window.webContents.capturePage()).toPNG());
     await js("window.codexQuota.setCompactMode(true)");
     await fs.writeFile(path.join(__dirname, "../artifacts/stale-quota-compact.png"), (await window.webContents.capturePage()).toPNG());
     await js("window.codexQuota.setCompactMode(false)");
     failAntigravity = false;
     failGemini = false;
-    failDevin = false;
     const reverse = await js("window.codexQuota.refreshQuota()");
-    assert.equal(reverse.providers.devin.status, "ready");
+    assert.equal(reverse.providers.gemini.status, "ready");
     assert.equal(reverse.providers.codex.status, "error");
-    assert.deepEqual(await js("['compactWeeklyText', 'compactShortText'].map(id => document.getElementById(id).textContent)"), ["60%", "31%"]);
+    assert.deepEqual(await js("['compactWeeklyText', 'compactGeminiText'].map(id => document.getElementById(id).textContent)"), ["60%", "99%"]);
     assert.equal(await js("document.querySelectorAll('[data-stale=\"true\"]').length"), 1, "Only Codex stays stale after the other providers recover");
-    assert.equal(await js("document.getElementById('compactShortText').closest('.compact-metric').hasAttribute('title')"), false);
+    assert.equal(await js("document.querySelector('[data-stale=\"true\"]') === document.getElementById('compactWeeklyText').closest('.compact-metric')"), true);
     failCodex = false;
-    devinWeekly = 4;
+    geminiWeekly = 4;
     await trayItems.find((item) => item.label === "刷新额度").click();
     await waitReady();
     assert.equal(await js("document.querySelectorAll('[data-stale=\"true\"]').length"), 0, "Recovery removes every stale marker");
     assert.match(await js("document.getElementById('compactAdviceText').className"), /critical/);
-    assert.match(await js("document.getElementById('compactAdviceText').title"), /Codex.*Devin/);
+    assert.match(await js("document.getElementById('compactAdviceText').title"), /Codex.*Gemini/);
     assert.equal(await js("document.getElementById('remaining').textContent"), "4%");
-    devinWeekly = 90;
+    geminiWeekly = 99;
     codexWeekly = 3;
     await js("window.codexQuota.refreshQuota()");
     assert.match(await js("document.getElementById('compactAdviceText').className"), /critical/);
     assert.equal(await js("document.getElementById('remaining').textContent"), "3%");
     codexWeekly = 60;
-    devinWeekly = 31;
     await js("window.codexQuota.refreshQuota()");
     failAntigravity = true;
     const noAntigravity = await js("window.codexQuota.refreshQuota()");
     assert.equal(noAntigravity.status, "partial");
-    assert.deepEqual(await js("['compactWeeklyText', 'compactShortText'].map(id => document.getElementById(id).textContent)"), ["60%", "31%"]);
+    assert.deepEqual(await js("['compactWeeklyText', 'compactGeminiText'].map(id => document.getElementById(id).textContent)"), ["60%", "99%"]);
     failAntigravity = false;
     await js("window.codexQuota.refreshQuota()");
     await js("window.codexQuota.setSignalSettings({ quotaRefreshMs: 120000 })");
@@ -513,25 +490,24 @@ async function runElectronChecks() {
     await js("document.body.dataset.compactExpanded = 'true'");
     await js("new Promise(resolve => setTimeout(resolve, 200))");
     assert.match(await js("document.getElementById('compactCodexStatus').textContent"), /.+/);
-    assert.match(await js("document.getElementById('compactDevinStatus').textContent"), /.+/);
     await fs.writeFile(path.join(__dirname, "../artifacts/dual-weekly-expanded.png"), (await window.webContents.capturePage()).toPNG());
-    devinWeekly = 0;
+    codexWeekly = 0;
     await js("window.codexQuota.refreshQuota()");
     await js("document.getElementById('langBtn').click()");
-    assert.equal(await js("document.getElementById('compactShortText').textContent"), "0%");
+    assert.equal(await js("document.getElementById('compactWeeklyText').textContent"), "0%");
     assert.equal(await js("document.getElementById('remaining').textContent"), "0%");
-    assert.equal(await js(`['compactCodexStatus', 'compactDevinStatus'].every(id => {
+    assert.equal(await js(`['compactCodexStatus'].every(id => {
       const element = document.getElementById(id);
       return element.scrollWidth <= element.clientWidth;
     })`), true, "Expanded provider status labels must be readable without truncation");
     assert.equal(await js(`(() => {
       const panel = document.getElementById('compactResetInfo').getBoundingClientRect();
-      const reset = document.getElementById('compactShortResetText').getBoundingClientRect();
+      const reset = document.getElementById('compactWeeklyResetText').getBoundingClientRect();
       return reset.right <= panel.right;
     })()`), true, "English pace advice must leave the weekly reset visible inside the expanded HUD");
     await js("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
     await fs.writeFile(path.join(__dirname, "../artifacts/dual-weekly-expanded-en.png"), (await window.webContents.capturePage()).toPNG());
-    devinWeekly = 31;
+    codexWeekly = 60;
     await js("window.codexQuota.refreshQuota()");
     await js("document.getElementById('langBtn').click()");
     const workArea = electron.screen.getPrimaryDisplay().workArea;
@@ -540,11 +516,11 @@ async function runElectronChecks() {
     await js("window.codexQuota.setCompactExpanded(true)");
     await js("document.body.dataset.compactExpanded = 'true'");
     await js("new Promise(resolve => setTimeout(resolve, 200))");
-    assert.equal(await js(`['Weekly', 'Short', 'Gemini'].every(name => {
+    assert.equal(await js(`['Weekly', 'Gemini'].every(name => {
       const label = document.createRange();
       label.selectNodeContents(document.getElementById('compact' + name + 'Label'));
       return label.getBoundingClientRect().right < document.getElementById('compact' + name + 'Text').getBoundingClientRect().left;
-    })`), true, "C7d and D7d must not overlap their quotas in the expanded top strip");
+    })`), true, "C7d and G7d must not overlap their quotas in the expanded top strip");
     await fs.writeFile(path.join(__dirname, "../artifacts/dual-weekly-strip.png"), (await window.webContents.capturePage()).toPNG());
     await js("window.codexQuota.setCompactExpanded(false)");
     const undockedBounds = window.getBounds();
@@ -554,17 +530,17 @@ async function runElectronChecks() {
     assert.equal(dockItem.checked, false);
     await dockItem.click();
     assert.equal(await js("window.codexQuota.getCompactDisplayMode()"), "taskbar");
-    assert.equal(await js("[...document.querySelectorAll('.ring-gauge')].filter(ring => ring.getBoundingClientRect().width > 0).length"), 5, "The taskbar dock shows five rings");
-    const dockRings = await checkTaskbarRings(["60%", "31%", "99%", "78%", "83%"]);
+    assert.equal(await js("[...document.querySelectorAll('.ring-gauge')].filter(ring => ring.getBoundingClientRect().width > 0).length"), 4, "The taskbar dock shows four rings");
+    const dockRings = await checkTaskbarRings(["60%", "99%", "78%", "83%"]);
     await fs.writeFile(path.join(__dirname, "../artifacts/taskbar-rings.png"), (await window.webContents.capturePage()).toPNG());
     for (let theme = 0; theme < 3; theme++) {
       await js("document.getElementById('compactThemeBtn').click()");
-      await checkTaskbarRings(["60%", "31%", "99%", "78%", "83%"]);
+      await checkTaskbarRings(["60%", "99%", "78%", "83%"]);
     }
     codexWeekly = 3;
     failAntigravity = true;
     await js("window.codexQuota.refreshQuota()");
-    const lowDockRings = await checkTaskbarRings(["3%", "31%", "99%", "78%", "83%"]);
+    const lowDockRings = await checkTaskbarRings(["3%", "99%", "78%", "83%"]);
     assert.equal(lowDockRings[0].color, "rgb(255, 107, 91)");
     assert.equal(lowDockRings[0].stroke, dockRings[0].stroke, "Low taskbar quota keeps the provider's ring color");
     assert.deepEqual(await js("['compactAntigravityGemini', 'compactAntigravityClaude'].map(id => document.getElementById(id).dataset.stale)"), ["true", "true"], "Both taskbar Antigravity rings disclose cached data");
@@ -573,7 +549,7 @@ async function runElectronChecks() {
     failAntigravity = false;
     antigravityClaudeMissing = true;
     await js("window.codexQuota.refreshQuota()");
-    await checkTaskbarRings(["60%", "31%", "99%", "78%", "--"]);
+    await checkTaskbarRings(["60%", "99%", "78%", "--"]);
     assert.equal(await js("document.getElementById('compactAntigravityClaudeDelta').textContent"), "--");
     assert.equal(await js("document.getElementById('ringProgressClaude').style.strokeDashoffset === document.getElementById('ringProgressClaude').style.strokeDasharray"), true, "Missing taskbar group has an empty ring");
     antigravityClaudeMissing = false;
@@ -581,9 +557,9 @@ async function runElectronChecks() {
     assert.equal(trayItems.find((item) => /停靠到任务栏/.test(item.label || "")).checked, true);
     const displayBounds = electron.screen.getDisplayMatching(undockedBounds).bounds;
     assert.deepEqual(window.getBounds(), {
-      x: displayBounds.x + displayBounds.width - 770,
+      x: displayBounds.x + displayBounds.width - 690,
       y: displayBounds.y + displayBounds.height - 48,
-      width: 470,
+      width: 390,
       height: 48
     }, "Dock uses full display bounds, with room for the tray");
     assert.equal(window.isResizable(), false);
@@ -613,7 +589,7 @@ async function runElectronChecks() {
     await js("window.codexQuota.setCompactScale(1.25)");
     assert.deepEqual(window.getBounds(), draggedBounds, "Hover and scale requests cannot resize the dock");
     assert.equal(await js("document.body.dataset.compactDisplay"), "taskbar");
-    await checkTaskbarRings(["60%", "31%", "99%", "78%", "83%"]);
+    await checkTaskbarRings(["60%", "99%", "78%", "83%"]);
     await js(`document.getElementById('compactHud').dispatchEvent(new MouseEvent('mousemove', {
       bubbles: true, clientX: 20, clientY: 20
     }))`);
@@ -628,11 +604,10 @@ async function runElectronChecks() {
     assert.equal(window.getBounds().y, draggedBounds.y);
     assert.equal(await js("window.codexQuota.getCompactDisplayMode()"), "taskbar");
     codexWeekly = 100;
-    devinWeekly = 100;
     geminiWeekly = 100;
     await js("window.codexQuota.refreshQuota()");
     await js("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
-    await checkTaskbarRings(["100%", "100%", "100%", "78%", "83%"]);
+    await checkTaskbarRings(["100%", "100%", "78%", "83%"]);
     await js("new Promise(resolve => setTimeout(resolve, 350))");
     await fs.writeFile(path.join(__dirname, "../artifacts/taskbar-dock.png"), (await window.webContents.capturePage()).toPNG());
     geminiLoginRequired = true;
@@ -640,10 +615,10 @@ async function runElectronChecks() {
     assert.equal(await js("document.getElementById('compactGeminiDelta').textContent"), "需登录");
     assert.equal(await js("document.getElementById('compactGeminiText').textContent"), "--");
     assert.equal(await js("document.getElementById('compactGemini').dataset.stale"), undefined);
-    await checkTaskbarRings(["100%", "100%", "--", "78%", "83%"], "需登录");
+    await checkTaskbarRings(["100%", "--", "78%", "83%"], "需登录");
     await js("document.getElementById('langBtn').click()");
     assert.equal(await js("document.getElementById('compactGeminiDelta').textContent"), "Sign in");
-    await checkTaskbarRings(["100%", "100%", "--", "78%", "83%"], "Sign in");
+    await checkTaskbarRings(["100%", "--", "78%", "83%"], "Sign in");
     await js("new Promise(resolve => setTimeout(resolve, 350))");
     await fs.writeFile(path.join(__dirname, "../artifacts/taskbar-gemini-login.png"), (await window.webContents.capturePage()).toPNG());
     geminiLoginRequired = false;
@@ -665,7 +640,7 @@ async function runElectronChecks() {
     assert.deepEqual(window.getBounds(), lastDockedBounds, "Recreating the window retains the docked x");
     await js("window.codexQuota.setSignalSettings({ quotaRefreshMs: 120000 })");
     await fs.writeFile(path.join(dir, "dock-expected.json"), JSON.stringify({ docked: window.getBounds(), undocked: undockedBounds }));
-    console.log("Verified four-provider Electron HUD, full view, bilingual Gemini login, tray login refresh, lowest weekly quota, dock layout, window recreation, isolated failures and recovery (mock quota services).");
+    console.log("Verified three-provider Electron HUD, full view, bilingual Gemini login, tray login refresh, lowest weekly quota, dock layout, window recreation, isolated failures and recovery (mock quota services).");
   }
   clearTimeout(watchdog);
   electron.app.quit();

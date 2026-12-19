@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AI Quotas · Codex · Devin · Antigravity</title>
+    <title>AI Quotas · Codex · Gemini · Antigravity</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body data-compact-theme="rings" data-state="loading" data-view="compact" data-compact-display="hud" data-compact-expanded="false">
@@ -50,7 +50,7 @@
       </header>
 
       <section class="content">
-        <div id="liquidMeter" class="liquid-meter" aria-label="四家周额度较低剩余值">
+        <div id="liquidMeter" class="liquid-meter" aria-label="三家周额度较低剩余值">
           <div class="glass-rim"></div>
           <div id="liquidFill" class="liquid-fill">
             <div class="wave wave-one"></div>
@@ -67,10 +67,6 @@
           <div class="quota-card primary">
             <span id="primaryLabel">Codex 7天</span>
             <strong id="primaryText">--</strong>
-          </div>
-          <div class="quota-card">
-            <span id="secondaryLabel">Devin 7天</span>
-            <strong id="secondaryText">--</strong>
           </div>
           <div class="quota-card">
             <span id="geminiLabel">Gemini 7天</span>
@@ -106,11 +102,11 @@
 
       <footer class="status">
         <span id="statusDot" class="status-dot loading"></span>
-        <span id="statusText">正在读取四家额度...</span>
+        <span id="statusText">正在读取三家额度...</span>
       </footer>
 
-      <section id="compactShell" class="compact-shell" aria-label="四家周额度 HUD">
-        <div id="compactHud" class="compact-hud" aria-label="Codex / Devin / Gemini / Antigravity 周额度 HUD">
+      <section id="compactShell" class="compact-shell" aria-label="三家周额度 HUD">
+        <div id="compactHud" class="compact-hud" aria-label="Codex / Gemini / Antigravity 周额度 HUD">
           <div class="compact-hud-glow compact-hud-glow-weekly" aria-hidden="true"></div>
           <div class="compact-hud-glow compact-hud-glow-short" aria-hidden="true"></div>
           <div class="compact-hud-shine" aria-hidden="true"></div>
@@ -140,31 +136,6 @@
             </div>
           </div>
 
-          <div class="compact-divider" aria-hidden="true"></div>
-
-          <div class="compact-metric compact-metric-short">
-            <div class="ring-gauge" id="ringGaugeShort" aria-hidden="true">
-              <svg viewBox="0 0 36 36" class="ring-svg">
-                <circle class="ring-track" cx="18" cy="18" r="15.5" />
-                <circle class="ring-progress" id="ringProgressShort" cx="18" cy="18" r="15.5" />
-              </svg>
-              <div class="ring-center">
-                <img class="ring-app-icon" src="../../assets/providers/devin.png" width="26" height="26" alt="" />
-              </div>
-            </div>
-            <div class="compact-metric-copy">
-              <span id="compactShortLabel" class="compact-metric-label">D7d</span>
-              <strong id="compactShortText">--</strong>
-              <span id="compactShortDelta" class="compact-delta">--</span>
-            </div>
-            <div class="compact-track" aria-hidden="true">
-              <div id="compactShortFill" class="compact-track-fill"></div>
-              <div id="compactShortIdeal" class="compact-ideal-marker"></div>
-              <div id="compactShortVelocity" class="compact-velocity-marker"></div>
-              <span id="compactShortIdealText" class="compact-ideal-text">--</span>
-              <span id="compactShortVelocityText" class="compact-velocity-text">--</span>
-            </div>
-          </div>
           <div class="compact-divider" aria-hidden="true"></div>
           <div id="compactGemini" class="compact-metric compact-metric-gemini">
             <div class="ring-gauge" id="ringGaugeGemini" aria-hidden="true">
@@ -245,11 +216,6 @@
             <strong>C7d</strong>
             <span id="compactCodexStatus" class="compact-reset-label">未知</span>
             <span id="compactWeeklyResetText" class="compact-detail-reset">--</span>
-          </div>
-          <div class="compact-reset-row compact-reset-short">
-            <strong>D7d</strong>
-            <span id="compactDevinStatus" class="compact-reset-label">未知</span>
-            <span id="compactShortResetText" class="compact-detail-reset">--</span>
           </div>
         </div>
         <button id="compactResizeHandle" class="compact-resize-handle" title="缩放" aria-label="缩放"></button>

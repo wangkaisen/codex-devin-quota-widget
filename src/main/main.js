@@ -314,7 +314,7 @@ function availableQuota(provider) {
 
 function updateTrayTooltip(state) {
   if (!tray) return;
-  const labels = Object.entries({ codex: "Codex", devin: "Devin" }).map(([name, label]) => {
+  const labels = Object.entries({ codex: "Codex" }).map(([name, label]) => {
     const provider = state.providers[name];
     const remaining = availableQuota(provider)?.secondary?.remainingPercent;
     return `${label} 7d ${Number.isFinite(remaining) ? `${Math.round(remaining)}%` : "--"}`;

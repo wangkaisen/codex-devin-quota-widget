@@ -1,6 +1,6 @@
 # Codex Gemini Quota Widget
 
-> 基于 [stupdada/codex-quota-widget](https://github.com/stupdada/codex-quota-widget)（MIT）修改，增加 Devin、Gemini、Antigravity 周额度和任务栏圆环显示。
+> 基于 [stupdada/codex-quota-widget](https://github.com/stupdada/codex-quota-widget)（MIT）修改，增加 Gemini、Antigravity 周额度和任务栏圆环显示。
 
 Codex Quota Widget。它是一个 Windows 桌面悬浮小组件，用来查看本机 Codex 额度、重置时间和使用节奏。
 

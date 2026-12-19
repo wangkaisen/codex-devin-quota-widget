@@ -2,7 +2,6 @@ const { EventEmitter } = require("node:events");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { getQuota } = require("./quota-service");
-const { getDevinQuota } = require("./devin-service");
 const { getAntigravityQuota } = require("./antigravity-service");
 const { getGeminiQuota } = require("./gemini-service");
 const { buildPaceAdvice } = require("./pace-advice");
@@ -11,7 +10,7 @@ const CACHE_FILE_NAME = "quota-cache.json";
 const HISTORY_FILE_NAME = "quota-history.json";
 const CACHE_VERSION = 2;
 const HISTORY_VERSION = 2;
-const PROVIDERS = ["codex", "devin", "gemini", "antigravity"];
+const PROVIDERS = ["codex", "gemini", "antigravity"];
 const HISTORY_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 const HISTORY_MAX_SAMPLES = 4096;
 const VISIBLE_REFRESH_INTERVAL_MS = 3 * 60 * 1000;
@@ -23,7 +22,6 @@ class QuotaStore extends EventEmitter {
   constructor({
     userDataPath,
     readQuota = getQuota,
-    readDevinQuota = (_reason, options) => getDevinQuota(options),
     readAntigravityQuota = (_reason, options) => getAntigravityQuota(options),
     readGeminiQuota = (_reason, options) => getGeminiQuota(options),
     visibleRefreshIntervalMs = VISIBLE_REFRESH_INTERVAL_MS,
@@ -37,7 +35,7 @@ class QuotaStore extends EventEmitter {
 
     this.cachePath = path.join(userDataPath, CACHE_FILE_NAME);
     this.historyPath = path.join(userDataPath, HISTORY_FILE_NAME);
-    this.readers = { codex: readQuota, devin: readDevinQuota, gemini: readGeminiQuota, antigravity: readAntigravityQuota };
+    this.readers = { codex: readQuota, gemini: readGeminiQuota, antigravity: readAntigravityQuota };
     this.visibleRefreshIntervalMs = visibleRefreshIntervalMs;
     this.hiddenRefreshIntervalMs = hiddenRefreshIntervalMs;
     this.errorRetryBaseMs = errorRetryBaseMs;

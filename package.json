@@ -1,6 +1,6 @@
 {
   "name": "codex-gemini-quota-widget",
-  "version": "0.2.3",
+  "version": "1.0.0",
   "description": "Codex 额度小组件 / Windows desktop widget for monitoring local Codex usage quota and usage pace.",
   "main": "src/main/main.js",
   "author": "Codex Quota Widget Contributors",
@@ -31,11 +31,10 @@
     "start": "electron .",
     "test:pace": "node scripts/verify-pace-advice.js",
     "test:quota-store": "node scripts/verify-quota-store.js",
-    "test:devin-service": "node scripts/verify-devin-service.js",
     "test:antigravity-service": "node scripts/verify-antigravity-service.js",
     "test:gemini-service": "node scripts/verify-gemini-service.js",
     "test:provider-integration": "node scripts/verify-provider-integration.js",
-    "test": "npm run test:pace && npm run test:quota-store && npm run test:devin-service && npm run test:antigravity-service && npm run test:gemini-service && npm run test:provider-integration",
+    "test": "npm run test:pace && npm run test:quota-store && npm run test:antigravity-service && npm run test:gemini-service && npm run test:provider-integration",
     "build": "set CSC_IDENTITY_AUTO_DISCOVERY=false&& electron-builder --win portable",
     "build:dir": "set CSC_IDENTITY_AUTO_DISCOVERY=false&& electron-builder --dir"
   },

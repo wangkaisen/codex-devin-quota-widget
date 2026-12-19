@@ -8,7 +8,7 @@ const COMPACT_LAYOUT = Object.freeze({
     collapsedHeight: 60,
     expandedHeight: 200
   }),
-  taskbar: Object.freeze({ width: 470, height: 48, trayGap: 300 }),
+  taskbar: Object.freeze({ width: 390, height: 48, trayGap: 300 }),
   scale: Object.freeze({
     min: 0.46,
     max: 1.25

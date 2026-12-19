@@ -692,12 +692,6 @@ body[data-state="danger"] .liquid-fill {
   --metric-accent-soft: rgba(255, 85, 72, 0.24);
 }
 
-.compact-metric-short {
-  --metric-accent: #9b55ff;
-  --metric-accent-strong: #b176ff;
-  --metric-accent-soft: rgba(155, 85, 255, 0.24);
-}
-
 .compact-metric-gemini {
   --metric-accent: #5b6ee8;
   --metric-accent-strong: #3f4fc4;
@@ -1115,10 +1109,6 @@ body[data-compact-theme="island"] .compact-hud::after {
   text-align: left;
 }
 
-.compact-reset-short strong {
-  color: #8d55df;
-}
-
 .compact-reset-weekly strong {
   color: #ff5548;
 }
@@ -1159,7 +1149,7 @@ body:is([data-compact-display="topStrip"], [data-compact-display="taskbar"]) .co
 body:is([data-compact-display="topStrip"], [data-compact-display="taskbar"]) .compact-hud {
   top: 0;
   left: 0;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2.1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 2.1fr);
   column-gap: 14px;
   width: var(--compact-layout-width, 500px);
   height: var(--compact-strip-collapsed-height, 28px);
@@ -1245,7 +1235,7 @@ body:is([data-compact-display="topStrip"], [data-compact-display="taskbar"]) .co
 body[data-compact-display="topStrip"][data-compact-expanded="true"] .compact-hud,
 body[data-compact-display="topStrip"].is-moving .compact-hud {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
   row-gap: 9px;
   height: var(--compact-strip-expanded-height, 124px);
   padding: 15px 34px 14px 26px;
@@ -1554,11 +1544,6 @@ body[data-compact-display="taskbar"] .compact-metric-weekly {
   --metric-accent: #2fa8cf;
 }
 
-body[data-compact-theme="rings"][data-compact-display="hud"] .compact-metric-short,
-body[data-compact-display="taskbar"] .compact-metric-short {
-  --metric-accent: #d97857;
-}
-
 body[data-compact-theme="rings"][data-compact-display="hud"] .compact-metric-gemini,
 body[data-compact-display="taskbar"] .compact-metric-gemini {
   --metric-accent: #5b6ee8;
@@ -1634,16 +1619,16 @@ body[data-compact-display="taskbar"] .compact-metric.is-low .compact-metric-copy
 
 /* Taskbar rings stay at their native size, independent of the floating HUD scale. */
 body[data-compact-display="taskbar"] .compact-shell {
-  width: 470px;
+  width: 390px;
   height: 48px;
   transform: none;
 }
 
 body[data-compact-display="taskbar"] .compact-hud {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  width: 470px;
+  width: 390px;
   height: 48px;
   padding: 0 12px;
   border: 1px solid rgba(255, 255, 255, 0.08);

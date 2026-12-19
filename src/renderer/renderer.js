@@ -56,7 +56,6 @@ const els = {
   compactHud: requiredElement("compactHud"),
   compactControls: requiredElement("compactControls"),
   ringProgressWeekly: document.getElementById("ringProgressWeekly"),
-  ringProgressShort: document.getElementById("ringProgressShort"),
   ringProgressGemini: document.getElementById("ringProgressGemini"),
   ringProgressAntigravity: requiredElement("ringProgressAntigravity"),
   ringProgressClaude: requiredElement("ringProgressClaude"),
@@ -67,21 +66,13 @@ const els = {
   compactAntigravityClaudeText: requiredElement("compactAntigravityClaudeText"),
   compactAntigravityClaudeDelta: requiredElement("compactAntigravityClaudeDelta"),
   compactWeeklyFill: requiredElement("compactWeeklyFill"),
-  compactShortFill: requiredElement("compactShortFill"),
   compactWeeklyIdeal: requiredElement("compactWeeklyIdeal"),
-  compactShortIdeal: requiredElement("compactShortIdeal"),
   compactWeeklyVelocity: requiredElement("compactWeeklyVelocity"),
-  compactShortVelocity: requiredElement("compactShortVelocity"),
   compactWeeklyIdealText: requiredElement("compactWeeklyIdealText"),
-  compactShortIdealText: requiredElement("compactShortIdealText"),
   compactWeeklyVelocityText: requiredElement("compactWeeklyVelocityText"),
-  compactShortVelocityText: requiredElement("compactShortVelocityText"),
   compactWeeklyText: requiredElement("compactWeeklyText"),
-  compactShortText: requiredElement("compactShortText"),
   compactWeeklyLabel: requiredElement("compactWeeklyLabel"),
-  compactShortLabel: requiredElement("compactShortLabel"),
   compactWeeklyDelta: requiredElement("compactWeeklyDelta"),
-  compactShortDelta: requiredElement("compactShortDelta"),
   compactThemeBtn: requiredElement("compactThemeBtn"),
   compactExpandBtn: requiredElement("compactExpandBtn"),
   compactCloseBtn: requiredElement("compactCloseBtn"),
@@ -91,14 +82,10 @@ const els = {
   compactAdviceValue: requiredElement("compactAdviceValue"),
   compactPaceSignal: requiredElement("compactPaceSignal"),
   compactCodexStatus: requiredElement("compactCodexStatus"),
-  compactDevinStatus: requiredElement("compactDevinStatus"),
   compactResetInfo: requiredElement("compactResetInfo"),
-  compactShortResetText: requiredElement("compactShortResetText"),
   compactWeeklyResetText: requiredElement("compactWeeklyResetText"),
   primaryLabel: requiredElement("primaryLabel"),
   primaryText: requiredElement("primaryText"),
-  secondaryLabel: requiredElement("secondaryLabel"),
-  secondaryText: requiredElement("secondaryText"),
   geminiLabel: requiredElement("geminiLabel"),
   geminiText: requiredElement("geminiText"),
   compactGemini: requiredElement("compactGemini"),
@@ -134,7 +121,6 @@ const copy = {
     error: "读取失败",
     remaining: "剩余",
     primary: "Codex 7天",
-    secondary: "Devin 7天",
     gemini: "Gemini 7天",
     signIn: "需登录",
     geminiLoginHint: "点击登录 Gemini",
@@ -150,7 +136,7 @@ const copy = {
     expand: "展开窗口",
     resize: "缩放",
     theme: "切换 HUD 主题",
-    statusLoading: "正在读取四家额度...",
+    statusLoading: "正在读取三家额度...",
     statusError: "无法读取额度",
     authRequired: "需要登录后才能读取额度",
     unavailable: "不可用",
@@ -201,7 +187,6 @@ const copy = {
     error: "Failed",
     remaining: "left",
     primary: "Codex 7d",
-    secondary: "Devin 7d",
     gemini: "Gemini 7d",
     signIn: "Sign in",
     geminiLoginHint: "Click to sign in to Gemini",
@@ -217,7 +202,7 @@ const copy = {
     expand: "Expand",
     resize: "Resize",
     theme: "Switch HUD theme",
-    statusLoading: "Reading all four providers...",
+    statusLoading: "Reading all three providers...",
     statusError: "Unable to read quota",
     authRequired: "Sign in before quota can be read",
     unavailable: "unavailable",
@@ -361,10 +346,9 @@ function renderStaticCopy() {
   updateCompactMetricLabels();
   setAttr(els.liquidMeter, "aria-label", `${t("brand")} · ${t("remaining")}`);
   setAttr(els.compactShell, "aria-label", `${t("brand")} HUD`);
-  setAttr(els.compactHud, "aria-label", `Codex / Devin / Gemini / Antigravity HUD`);
+  setAttr(els.compactHud, "aria-label", `Codex / Gemini / Antigravity HUD`);
   setText(els.remainingLabel, t("remaining"));
   setText(els.primaryLabel, t("primary"));
-  setText(els.secondaryLabel, t("secondary"));
   setText(els.geminiLabel, t("gemini"));
   setText(els.planLabel, t("plan"));
   setText(els.paceTitle, t("paceTitle"));
@@ -419,11 +403,10 @@ function renderStaleProvider(element, provider, title = "") {
 function renderQuota(providers = {}) {
   renderStaticCopy();
   const codex = availableQuota(providers.codex);
-  const devin = availableQuota(providers.devin);
   const gemini = availableQuota(providers.gemini);
   const antigravity = availableQuota(providers.antigravity);
   const antigravityWeekly = antigravity?.secondary?.windowDurationMins === 10080 ? antigravity : null;
-  const values = [codex, devin, gemini, antigravityWeekly].map((quota) => finiteNumberOrNull(quota?.secondary?.remainingPercent)).filter((value) => value !== null);
+  const values = [codex, gemini, antigravityWeekly].map((quota) => finiteNumberOrNull(quota?.secondary?.remainingPercent)).filter((value) => value !== null);
   const remaining = values.length ? Math.min(...values) : null;
   const quotaState = statusClassFromRemaining(remaining);
   els.body.dataset.state = quotaState;
@@ -431,24 +414,19 @@ function renderQuota(providers = {}) {
   els.statusDot.className = `status-dot ${quotaState}`;
   setText(els.remaining, percentText(remaining));
   els.liquidFill.style.height = `${remaining ?? 0}%`;
-  renderCompactHud(codex, devin);
+  renderCompactHud(codex);
   if (usesRingsLayout()) {
     renderRingMetric(els.compactWeeklyText, els.compactWeeklyDelta, els.ringProgressWeekly, "Codex", codex?.secondary, providers.codex);
-    renderRingMetric(els.compactShortText, els.compactShortDelta, els.ringProgressShort, "Devin", devin?.secondary, providers.devin);
   } else {
     renderStaleProvider(els.compactWeeklyText.closest(".compact-metric"), providers.codex);
-    renderStaleProvider(els.compactShortText.closest(".compact-metric"), providers.devin);
     els.compactWeeklyText.closest(".compact-metric").removeAttribute("aria-label");
-    els.compactShortText.closest(".compact-metric").removeAttribute("aria-label");
   }
   renderGemini(providers.gemini);
   renderStaleProvider(els.compactAntigravityGroups.closest(".compact-antigravity"), providers.antigravity);
   renderAntigravity(providers.antigravity);
   setText(els.primaryText, formatWindow(codex?.secondary));
-  setText(els.secondaryText, formatWindow(devin?.secondary));
   setAttr(els.primaryText, "title", codex?.secondary?.resetsAt ? formatReset(codex.secondary.resetsAt) : t("noReset"));
-  setAttr(els.secondaryText, "title", devin?.secondary?.resetsAt ? formatReset(devin.secondary.resetsAt) : t("noReset"));
-  const plans = `Codex ${codex?.planType || "--"} · Devin ${devin?.planType || "--"} · Gemini ${gemini?.planType || "--"} · Antigravity${antigravity?.planType && antigravity.planType !== "unknown" ? ` ${antigravity.planType}` : ""}`;
+  const plans = `Codex ${codex?.planType || "--"} · Gemini ${gemini?.planType || "--"} · Antigravity${antigravity?.planType && antigravity.planType !== "unknown" ? ` ${antigravity.planType}` : ""}`;
   setText(els.planText, plans);
   setAttr(els.planText, "title", plans);
   renderPaceAdvice(codex?.paceAdvice);
@@ -546,11 +524,11 @@ function renderPaceAdvice(advice) {
 
 function renderCompactAdvice(providers) {
   const priority = { urgent: 0, accelerate: 1, normal: 2, unknown: 3, coolingDown: 4, recentFast: 5, slow: 6, critical: 7 };
-  const summaries = Object.entries({ codex: "Codex", devin: "Devin" }).map(([name, label]) => {
+  const summaries = Object.entries({ codex: "Codex" }).map(([name, label]) => {
     const provider = providers[name];
     const overall = availableQuota(provider)?.paceAdvice?.overall || { status: "unknown", severity: "muted" };
     const statusLabel = provider?.status === "error" ? t("unavailable") : t(`status.${overall.status}`);
-    const statusElement = name === "codex" ? els.compactCodexStatus : els.compactDevinStatus;
+    const statusElement = els.compactCodexStatus;
     const shortLabel = state.lang === "en"
       ? provider?.status === "error" ? "Failed" : {
         urgent: "Soon", accelerate: "Plenty", normal: "On track", recentFast: "Fast",
@@ -777,9 +755,8 @@ function renderRingMetric(percentElement, countdownElement, progressElement, nam
   setAttr(metric, "aria-label", label);
 }
 
-function renderCompactHud(codex, devin) {
+function renderCompactHud(codex) {
   const weekly = { ...codex?.paceAdvice?.longWindow, remainingPercent: codex?.secondary?.remainingPercent, resetsAt: codex?.secondary?.resetsAt };
-  const devinWeekly = { ...devin?.paceAdvice?.longWindow, remainingPercent: devin?.secondary?.remainingPercent, resetsAt: devin?.secondary?.resetsAt };
 
   renderCompactMetric(
     {
@@ -793,20 +770,7 @@ function renderCompactHud(codex, devin) {
     },
     weekly
   );
-  renderCompactMetric(
-    {
-      fill: els.compactShortFill,
-      ideal: els.compactShortIdeal,
-      idealText: els.compactShortIdealText,
-      velocity: els.compactShortVelocity,
-      velocityText: els.compactShortVelocityText,
-      percentTextElement: els.compactShortText,
-      deltaTextElement: els.compactShortDelta
-    },
-    devinWeekly
-  );
   setText(els.compactWeeklyResetText, compactResetDetail(codex?.secondary));
-  setText(els.compactShortResetText, compactResetDetail(devin?.secondary));
 }
 
 function renderLoading() {
@@ -823,7 +787,7 @@ function renderQuotaState(snapshot) {
   state.loading = Boolean(snapshot?.refreshing);
   const providers = snapshot?.providers || {};
   renderQuota(providers);
-  const notes = Object.entries({ codex: "Codex", devin: "Devin", gemini: "Gemini", antigravity: "Antigravity" }).map(([name, label]) => {
+  const notes = Object.entries({ codex: "Codex", gemini: "Gemini", antigravity: "Antigravity" }).map(([name, label]) => {
     const provider = providers[name];
     if (provider?.status === "error") return `${label} ${t("unavailable")}: ${friendlyErrorMessage(provider.error)}`;
     if (provider?.fromCache) return `${label} ${t("cached")}`;
@@ -912,7 +876,6 @@ function isTaskbarMode() {
 function updateCompactMetricLabels() {
   const verbose = isTaskbarMode();
   setText(els.compactWeeklyLabel, verbose ? "Codex" : "C7d");
-  setText(els.compactShortLabel, verbose ? "Devin" : "D7d");
   setText(els.compactGeminiLabel, verbose ? "Gemini" : "G7d");
 }
 
